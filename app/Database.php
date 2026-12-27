@@ -34,6 +34,15 @@ final class Database
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     PDO::ATTR_EMULATE_PREPARES => false,
                 ]);
+                $hasSettings = self::$pdo->query("SHOW TABLES LIKE 'settings'")->fetchColumn();
+                if (!$hasSettings) {
+                    $mysqlSchema = file_get_contents(__DIR__ . '/../database/schema_mysql.sql');
+                    if ($mysqlSchema !== false) {
+                        self::$pdo->exec($mysqlSchema);
+                    }
+                    require_once __DIR__ . '/Seeder.php';
+                    Seeder::seedData(self::$pdo);
+                }
             } else {
                 $dir = dirname($db['sqlite_path']);
                 if (!is_dir($dir)) {

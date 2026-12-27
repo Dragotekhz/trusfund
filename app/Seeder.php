@@ -308,7 +308,11 @@ CREATE TABLE IF NOT EXISTS faqs (
 SQL;
 
         $pdo->exec($schema);
+        self::seedData($pdo);
+    }
 
+    public static function seedData(PDO $pdo): void
+    {
         $now = date('Y-m-d H:i:s');
 
         // Settings
