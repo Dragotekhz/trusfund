@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?= e($title ?? setting('site_title', 'TrustedFundsLtd')) ?> — <?= e(setting('site_domain', 'trustedfundsltd.com')) ?></title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="has-bottom-nav">
+
+<div class="ticker-bar" aria-label="Live market snapshots">
+  <div class="ticker-track">
+    <?php
+    $tickers = [
+      ['BTC/USD', '$96,420.50', '+2.84%', true],
+      ['ETH/USD', '$3,418.20', '+3.12%', true],
+      ['SOL/USD', '$214.65', '+5.41%', true],
+      ['XRP/USD', '$2.38', '-0.62%', false],
+      ['EUR/USD', '1.0894', '+0.19%', true],
+      ['XAU/USD', '$2,684.10', '+0.74%', true],
+      ['SPX500', '5,942.30', '+0.48%', true],
+      ['BNB/USD', '$682.90', '+1.55%', true],
+    ];
+    foreach (array_merge($tickers, $tickers) as [$sym, $price, $chg, $up]): ?>
+      <span class="ticker-item">
+        <span class="ticker-sym"><?= e($sym) ?></span>
+        <span class="mono"><?= e($price) ?></span>
+        <span class="<?= $up ? 'ticker-up' : 'ticker-down' ?>"><?= e($chg) ?></span>
+      </span>
+    <?php endforeach; ?>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark">TF</span>
+      <span>
+        <?= e(setting('site_title', 'TrustedFundsLtd')) ?>
+        <span class="brand-sub"><?= e(setting('site_domain', 'trustedfundsltd.com')) ?></span>
+      </span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="/" class="<?= active_nav('/') ?>">Home</a>
+      <a href="/markets" class="<?= active_nav('/markets') ?>">Markets</a>
+      <a href="/plans" class="<?= active_nav('/plans') ?>">Strategies</a>
+      <a href="/about" class="<?= active_nav('/about') ?>">About</a>
+      <a href="/faq" class="<?= active_nav('/faq') ?>">FAQ</a>
+      <a href="/contact" class="<?= active_nav('/contact') ?>">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      <?php if (current_user()): ?>
+        <a href="/dashboard" class="btn btn-primary btn-sm">Open Dashboard</a>
+      <?php else: ?>
+        <a href="/login" class="btn btn-outline-light btn-sm">Sign In</a>
+        <a href="/register" class="btn btn-primary btn-sm">Get Started</a>
+      <?php endif; ?>
+    </div>
+
+    <button class="mobile-toggle" type="button" data-mobile-toggle aria-label="Toggle navigation">&#9776;</button>
+  </div>
+</header>
+
+<?php foreach (pull_flashes() as $flash): ?>
+  <div class="container" style="padding-top:16px;">
+    <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+  </div>
+<?php endforeach; ?>
+
+<main>
+  <?= $content ?>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="/" class="brand" style="margin-bottom:14px;">
+          <span class="brand-mark">TF</span>
+          <span>
+            <?= e(setting('site_title', 'TrustedFundsLtd')) ?>
+            <span class="brand-sub"><?= e(setting('site_domain', 'trustedfundsltd.com')) ?></span>
+          </span>
+        </a>
+        <p style="font-size:14px; max-width:340px; margin:12px 0 18px;">
+          Multi-asset trading and digital asset allocation infrastructure engineered for transparent reporting, disciplined risk controls, and global settlement.
+        </p>
+        <p style="font-size:13px; color:#cbd5e1; margin:0;">
+          <?= e(setting('office_address')) ?><br>
+          <a href="mailto:<?= e(setting('support_email')) ?>" class="text-accent"><?= e(setting('support_email')) ?></a>
+          &middot; <?= e(setting('support_phone')) ?>
+        </p>
+      </div>
+
+      <div>
+        <h4>Platform</h4>
+        <ul class="footer-links">
+          <li><a href="/markets">Multi-Asset Markets</a></li>
+          <li><a href="/plans">Trading Strategies</a></li>
+          <li><a href="/about">About &amp; Custody</a></li>
+          <li><a href="/faq">Knowledge Base</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Account</h4>
+        <ul class="footer-links">
+          <li><a href="/login">Client Sign In</a></li>
+          <li><a href="/register">Create Account</a></li>
+          <li><a href="/contact">Contact Desk</a></li>
+          <li><a href="/admin/login">Admin Console</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Market Briefings</h4>
+        <p style="font-size:13.5px; margin:0 0 12px;">Receive weekly crypto, macro, and liquidity notes from our research desk.</p>
+        <form action="/subscribe" method="post" style="display:flex; gap:8px;">
+          <?= csrf_field() ?>
+          <input type="email" name="email" required placeholder="you@domain.com" class="form-control form-control-dark" style="padding:10px 12px; font-size:13.5px;">
+          <button class="btn btn-primary btn-sm" type="submit">Join</button>
+        </form>
+        <p style="font-size:12px; margin-top:12px;">
+          <a href="/terms" style="text-decoration:underline;">Terms of Service</a> &middot;
+          <a href="/privacy" style="text-decoration:underline;">Privacy Policy</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="risk-note">
+      <strong>Risk Disclosure:</strong> Digital assets, derivatives, foreign exchange, and commodity markets carry substantial volatility and risk of loss. Simulated market prices, illustrative strategy calculators, and demo balances on this local preview are provided for evaluation and testing purposes only and do not constitute investment advice or guaranteed returns.
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; <?= date('Y') ?> <?= e(setting('site_title', 'TrustedFundsLtd')) ?> (<?= e(setting('site_domain', 'trustedfundsltd.com')) ?>). All rights reserved.</span>
+      <span>Built on clean PHP 8.3 &middot; Local Preview Environment</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="app-bottom-nav public-bottom-nav" aria-label="Mobile navigation">
+  <a href="/" class="<?= active_nav('/') ?>">
+    <span class="nav-glyph">&#8962;</span>
+    <span>Home</span>
+  </a>
+  <a href="/markets" class="<?= active_nav('/markets') ?>">
+    <img src="/assets/img/icons/growth.png" alt="">
+    <span>Markets</span>
+  </a>
+  <a href="/plans" class="<?= active_nav('/plans') ?>">
+    <img src="/assets/img/icons/invest.png" alt="">
+    <span>Strategies</span>
+  </a>
+  <a href="<?= current_user() ? '/dashboard' : '/login' ?>" class="<?= active_nav('/login') ?>">
+    <img src="/assets/img/icons/users.png" alt="">
+    <span><?= current_user() ? 'Dashboard' : 'Sign In' ?></span>
+  </a>
+</nav>
+
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

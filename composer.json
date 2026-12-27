@@ -1,0 +1,11 @@
+{
+  "name": "trustedfundsltd/platform",
+  "description": "TrustedFundsLtd (trustedfundsltd.com) multi-asset trading and portfolio platform",
+  "type": "project",
+  "require": {
+    "php": "^8.2",
+    "ext-pdo": "*",
+    "ext-curl": "*",
+    "ext-json": "*"
+  }
+}

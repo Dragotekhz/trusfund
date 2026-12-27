@@ -1,0 +1,8 @@
+# Local SQLite database & environment files
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+.env
+.DS_Store
+Thumbs.db
+vendor/

@@ -1,0 +1,1269 @@
+<?php
+declare(strict_types=1);
+
+// Serve static assets cleanly under PHP's built-in dev server
+if (php_sapi_name() === 'cli-server') {
+    $requested = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $file = __DIR__ . $requested;
+    if ($requested !== '/' && is_file($file)) {
+        return false;
+    }
+}
+
+$config = require __DIR__ . '/../config/config.php';
+date_default_timezone_set($config['timezone'] ?? 'UTC');
+
+session_name($config['session_name'] ?? 'tfl_session');
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+]);
+session_start();
+
+require_once __DIR__ . '/../app/Database.php';
+require_once __DIR__ . '/../app/helpers.php';
+require_once __DIR__ . '/../app/Mailer.php';
+
+use App\Database;
+use App\Mailer;
+
+// Ensure DB exists & seeded on first hit
+Database::connection();
+
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = $path !== '/' ? rtrim($path, '/') : '/';
+
+$match = static function (string $pattern, string $current): ?array {
+    $regex = '#^' . preg_replace('#\{([a-zA-Z0-9_]+)\}#', '(?P<$1>[0-9]+)', $pattern) . '$#';
+    if (preg_match($regex, $current, $m)) {
+        return array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY);
+    }
+    return null;
+};
+
+// ---------------- PUBLIC ROUTES ----------------
+
+if ($method === 'GET' && $path === '/') {
+    $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
+    $faqs = Database::fetchAll('SELECT * FROM faqs ORDER BY sort_order ASC LIMIT 6');
+    $refLevels = Database::fetchAll('SELECT * FROM referrals WHERE commission_type = ? ORDER BY level ASC', ['invest']);
+    $recentDeposits = Database::fetchAll(
+        'SELECT f.amount, f.created_at, u.username, g.name AS gateway_name
+         FROM funds f JOIN users u ON u.id = f.user_id JOIN gateways g ON g.id = f.gateway_id
+         WHERE f.status = 2 ORDER BY f.created_at DESC LIMIT 5'
+    );
+    $recentPayouts = Database::fetchAll(
+        'SELECT p.amount, p.created_at, u.username, m.name AS method_name
+         FROM payout_logs p JOIN users u ON u.id = p.user_id JOIN payout_methods m ON m.id = p.method_id
+         WHERE p.status = 2 ORDER BY p.created_at DESC LIMIT 5'
+    );
+    view('public/home', [
+        'title' => 'Crypto & Multi-Asset Trading Platform',
+        'plans' => $plans,
+        'faqs' => $faqs,
+        'refLevels' => $refLevels,
+        'recentDeposits' => $recentDeposits,
+        'recentPayouts' => $recentPayouts,
+        'stats' => [
+            'plans' => count($plans),
+            'markets' => 60,
+        ],
+    ], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/plans') {
+    $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
+    view('public/plans', ['title' => 'Trading Strategies', 'plans' => $plans], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/markets') {
+    $markets = [
+        ['pair' => 'BTC/USD', 'name' => 'Bitcoin', 'class' => 'Crypto', 'price' => '$96,420.50', 'change' => '+2.84%', 'volume' => '$31.4B', 'up' => true],
+        ['pair' => 'ETH/USD', 'name' => 'Ethereum', 'class' => 'Crypto', 'price' => '$3,418.20', 'change' => '+3.12%', 'volume' => '$18.2B', 'up' => true],
+        ['pair' => 'SOL/USD', 'name' => 'Solana', 'class' => 'Crypto', 'price' => '$214.65', 'change' => '+5.41%', 'volume' => '$5.8B', 'up' => true],
+        ['pair' => 'XRP/USD', 'name' => 'Ripple', 'class' => 'Crypto', 'price' => '$2.38', 'change' => '-0.62%', 'volume' => '$4.1B', 'up' => false],
+        ['pair' => 'BNB/USD', 'name' => 'BNB Chain', 'class' => 'Crypto', 'price' => '$682.90', 'change' => '+1.55%', 'volume' => '$2.4B', 'up' => true],
+        ['pair' => 'EUR/USD', 'name' => 'Euro / US Dollar', 'class' => 'Forex', 'price' => '1.0894', 'change' => '+0.19%', 'volume' => '$124.0B', 'up' => true],
+        ['pair' => 'GBP/USD', 'name' => 'Pound / US Dollar', 'class' => 'Forex', 'price' => '1.2742', 'change' => '-0.11%', 'volume' => '$68.5B', 'up' => false],
+        ['pair' => 'XAU/USD', 'name' => 'Gold Spot', 'class' => 'Commodities', 'price' => '$2,684.10', 'change' => '+0.74%', 'volume' => '$19.6B', 'up' => true],
+        ['pair' => 'SPX500', 'name' => 'S&P 500 Index', 'class' => 'Indices', 'price' => '5,942.30', 'change' => '+0.48%', 'volume' => '$52.1B', 'up' => true],
+    ];
+    view('public/markets', ['title' => 'Multi-Asset Markets', 'markets' => $markets], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/about') {
+    view('public/about', ['title' => 'About Us'], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/faq') {
+    $faqs = Database::fetchAll('SELECT * FROM faqs ORDER BY sort_order ASC');
+    view('public/faq', ['title' => 'Frequently Asked Questions', 'faqs' => $faqs], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/contact') {
+    view('public/contact', ['title' => 'Contact Desk'], 'layouts/public');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/contact') {
+    verify_csrf();
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $subject = trim((string) ($_POST['subject'] ?? ''));
+    $message = trim((string) ($_POST['message'] ?? ''));
+    if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $subject === '' || $message === '') {
+        save_old($_POST);
+        flash('error', 'Please complete all contact form fields with a valid email address.');
+        redirect('/contact');
+    }
+    Database::query(
+        'INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)',
+        [$name, $email, $subject, $message, date('Y-m-d H:i:s')]
+    );
+    flash('success', 'Thank you for contacting TrustedFundsLtd. Our team has received your inquiry.');
+    redirect('/contact');
+}
+
+if ($method === 'POST' && $path === '/subscribe') {
+    verify_csrf();
+    $email = trim((string) ($_POST['email'] ?? ''));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        flash('error', 'Please enter a valid email address to subscribe.');
+        redirect($_SERVER['HTTP_REFERER'] ?? '/');
+    }
+    $exists = Database::scalar('SELECT COUNT(*) FROM subscribers WHERE email = ?', [$email]);
+    if (!$exists) {
+        Database::query('INSERT INTO subscribers (email, created_at) VALUES (?, ?)', [$email, date('Y-m-d H:i:s')]);
+    }
+    flash('success', 'Subscribed to weekly market briefings from trustedfundsltd.com.');
+    redirect($_SERVER['HTTP_REFERER'] ?? '/');
+}
+
+if ($method === 'GET' && $path === '/terms') {
+    view('public/legal', [
+        'title' => 'Terms of Service',
+        'heading' => 'Terms of Service',
+        'sections' => [
+            ['title' => '1. Platform Scope', 'body' => 'These Terms govern access to trustedfundsltd.com and its portfolio dashboard, funding ledger, allocation tools, and support services operated under TrustedFundsLtd.'],
+            ['title' => '2. Account Responsibility', 'body' => 'Clients must provide accurate registration details, safeguard their login credentials, and notify support immediately upon noticing unauthorized account activity.'],
+            ['title' => '3. Market & Digital Asset Risk', 'body' => 'Cryptocurrencies, derivatives, foreign exchange, and commodity markets involve significant volatility and risk of principal loss. Strategy rates and calculator figures shown on the platform are illustrative and do not guarantee future performance.'],
+            ['title' => '4. Funding & Withdrawals', 'body' => 'Deposits and payout requests are reviewed subject to network confirmation, applicable rail charges, minimum/maximum thresholds, and optional identity verification (KYC) checks.'],
+            ['title' => '5. Prohibited Activity', 'body' => 'Users may not attempt unauthorized access, exploit referral loops, submit fraudulent payment proofs, or use the platform for unlawful financial activity.'],
+        ],
+    ], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/privacy') {
+    view('public/legal', [
+        'title' => 'Privacy Policy',
+        'heading' => 'Privacy Policy',
+        'sections' => [
+            ['title' => '1. Information Collected', 'body' => 'We collect only the information required to operate your account, such as name, username, email, country, optional phone number, payout wallet addresses, transaction logs, and KYC documents submitted voluntarily.'],
+            ['title' => '2. Security Measures', 'body' => 'Account passwords are stored using one-way bcrypt hashing. All state-changing requests require valid CSRF tokens, and database operations execute via parameterized prepared statements.'],
+            ['title' => '3. Use of Data', 'body' => 'Data is used solely for portfolio reporting, settlement verification, fraud prevention, customer support, and requested market briefings.'],
+            ['title' => '4. Contact', 'body' => 'To request data export or deletion, contact ' . setting('support_email', 'support@trustedfundsltd.com') . '.'],
+        ],
+    ], 'layouts/public');
+    exit;
+}
+
+// ---------------- AUTH ROUTES ----------------
+
+if ($method === 'GET' && $path === '/login') {
+    if (current_user()) redirect('/dashboard');
+    view('auth/login', ['title' => 'Client Sign In'], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/login') {
+    verify_csrf();
+    $login = trim((string) ($_POST['login'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
+    $user = Database::fetch(
+        'SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)',
+        [$login, $login]
+    );
+    if (!$user || !password_verify($password, $user['password'])) {
+        save_old($_POST);
+        flash('error', 'Invalid email/username or password.');
+        redirect('/login');
+    }
+    if ((int) $user['status'] !== 1) {
+        flash('error', 'Your account is currently suspended. Please contact support.');
+        redirect('/login');
+    }
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int) $user['id'];
+    Database::query('UPDATE users SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $user['id']]);
+    flash('success', 'Welcome back, ' . $user['firstname'] . '!');
+    redirect('/dashboard');
+}
+
+if ($method === 'GET' && $path === '/register') {
+    if (current_user()) redirect('/dashboard');
+    view('auth/register', ['title' => 'Create Account', 'ref' => trim((string) ($_GET['ref'] ?? ''))], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/register') {
+    verify_csrf();
+    if ((int) setting('registration_enabled', 1) !== 1) {
+        flash('error', 'New account registrations are currently paused.');
+        redirect('/register');
+    }
+    $first = trim((string) ($_POST['firstname'] ?? ''));
+    $last = trim((string) ($_POST['lastname'] ?? ''));
+    $username = preg_replace('/[^a-zA-Z0-9_]/', '', trim((string) ($_POST['username'] ?? '')));
+    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+    $country = trim((string) ($_POST['country'] ?? 'United Kingdom'));
+    $password = (string) ($_POST['password'] ?? '');
+    $confirm = (string) ($_POST['password_confirmation'] ?? '');
+    $refCode = trim((string) ($_POST['referral'] ?? ''));
+
+    save_old($_POST);
+    if ($first === '' || $last === '' || strlen($username) < 3 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        flash('error', 'Please complete all required fields with a valid username and email.');
+        redirect('/register');
+    }
+    if (strlen($password) < 8 || $password !== $confirm) {
+        flash('error', 'Password must be at least 8 characters and match the confirmation field.');
+        redirect('/register');
+    }
+    if (Database::scalar('SELECT COUNT(*) FROM users WHERE LOWER(email) = ? OR LOWER(username) = LOWER(?)', [$email, $username])) {
+        flash('error', 'That email address or username is already registered.');
+        redirect('/register');
+    }
+
+    $referralId = null;
+    if ($refCode !== '') {
+        $sponsor = Database::fetch('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [$refCode]);
+        if ($sponsor) {
+            $referralId = (int) $sponsor['id'];
+        }
+    }
+
+    $bonus = (int) setting('joining_bonus_enabled', 1) === 1 ? (float) setting('joining_bonus', 0) : 0.0;
+    $now = date('Y-m-d H:i:s');
+    Database::query(
+        'INSERT INTO users (firstname, lastname, username, email, country, referral_id, balance, status, password, last_login, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
+        [$first, $last, $username, $email, $country, $referralId, $bonus, password_hash($password, PASSWORD_DEFAULT), $now, $now, $now]
+    );
+    $newUserId = Database::lastId();
+
+    if ($bonus > 0) {
+        record_transaction($newUserId, $bonus, 0, $bonus, '+', 'deposit', 'Welcome joining bonus credited');
+    }
+
+    Mailer::send(
+        $newUserId,
+        $email,
+        $first,
+        'Welcome to TrustedFundsLtd — Account Activated',
+        'Welcome aboard!',
+        'Your TrustedFundsLtd client account has been created successfully. Below are your account details.',
+        [
+            'Account ID' => account_code($newUserId),
+            'Username' => $username,
+            'Joining Bonus' => money($bonus),
+            'Account Status' => 'Active',
+        ]
+    );
+
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $newUserId;
+    flash('success', 'Account created successfully! Welcome to TrustedFundsLtd.');
+    redirect('/dashboard');
+}
+
+if ($method === 'GET' && $path === '/logout') {
+    unset($_SESSION['user_id']);
+    flash('success', 'You have been signed out safely.');
+    redirect('/login');
+}
+
+// ---------------- CLIENT DASHBOARD ROUTES ----------------
+
+if ($method === 'GET' && $path === '/dashboard') {
+    $user = require_user();
+    process_due_yields((int) $user['id']);
+    $user = require_user();
+
+    $activeCapital = (float) (Database::scalar('SELECT COALESCE(SUM(amount),0) FROM investments WHERE user_id = ? AND status = 1', [$user['id']]) ?? 0);
+    $activeCount = (int) (Database::scalar('SELECT COUNT(*) FROM investments WHERE user_id = ? AND status = 1', [$user['id']]) ?? 0);
+    $recentTxns = Database::fetchAll('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 8', [$user['id']]);
+    $ranks = Database::fetchAll('SELECT * FROM rankings WHERE status = 1 ORDER BY min_invest ASC');
+    $currentRank = null;
+    $nextRank = null;
+    foreach ($ranks as $r) {
+        if ((float) $user['total_invest'] >= (float) $r['min_invest']) {
+            $currentRank = $r;
+        } elseif ($nextRank === null) {
+            $nextRank = $r;
+        }
+    }
+    $rankProgress = $nextRank && (float) $nextRank['min_invest'] > 0
+        ? min(100, round(((float) $user['total_invest'] / (float) $nextRank['min_invest']) * 100))
+        : 100;
+
+    view('user/dashboard', [
+        'title' => 'Portfolio Overview',
+        'user' => $user,
+        'activeCapital' => $activeCapital,
+        'activeCount' => $activeCount,
+        'recentTxns' => $recentTxns,
+        'currentRank' => $currentRank,
+        'nextRank' => $nextRank,
+        'rankProgress' => $rankProgress,
+    ], 'layouts/user');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/dashboard/plans') {
+    $user = require_user();
+    $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
+    view('user/plans', ['title' => 'Trading Strategies', 'user' => $user, 'plans' => $plans], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/plans/allocate') {
+    verify_csrf();
+    $user = require_user();
+    $planId = (int) ($_POST['plan_id'] ?? 0);
+    $amount = round((float) ($_POST['amount'] ?? 0), 2);
+    $wallet = ($_POST['wallet_type'] ?? 'deposit') === 'yield' ? 'yield' : 'deposit';
+
+    $plan = Database::fetch('SELECT * FROM plans WHERE id = ? AND status = 1', [$planId]);
+    if (!$plan) {
+        flash('error', 'Selected strategy is not available.');
+        redirect('/dashboard/plans');
+    }
+    if ($amount < (float) $plan['minimum_amount'] || $amount > (float) $plan['maximum_amount']) {
+        flash('error', sprintf('Amount for %s must be between %s and %s.', $plan['name'], money($plan['minimum_amount']), money($plan['maximum_amount'])));
+        redirect('/dashboard/plans');
+    }
+
+    $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
+    $available = (float) $user[$col];
+    if ($amount > $available) {
+        flash('error', sprintf('Insufficient balance in your %s wallet (%s available).', ucfirst($wallet), money($available)));
+        redirect('/dashboard/plans');
+    }
+
+    Database::transaction(function () use ($user, $plan, $amount, $wallet, $col): void {
+        $now = date('Y-m-d H:i:s');
+        $fresh = Database::fetch('SELECT * FROM users WHERE id = ?', [$user['id']]);
+        $newWalletBal = round((float) $fresh[$col] - $amount, 2);
+        $newTotalInvest = round((float) $fresh['total_invest'] + $amount, 2);
+
+        Database::query(
+            "UPDATE users SET {$col} = ?, total_invest = ?, updated_at = ? WHERE id = ?",
+            [$newWalletBal, $newTotalInvest, $now, $user['id']]
+        );
+
+        $profitPerCycle = round($amount * ((float) $plan['profit_rate'] / 100), 2);
+        $nextPayout = date('Y-m-d H:i:s', time() + (max(1, (int) $plan['interval_hours']) * 3600));
+        $trx = trx_code('TFLINV');
+
+        Database::query(
+            'INSERT INTO investments (user_id, plan_id, amount, profit_rate, profit_per_cycle, interval_label, interval_hours, maturity, cycles_completed, is_lifetime, capital_back, status, trx_id, next_payout_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1, ?, ?, ?, ?)',
+            [
+                $user['id'], $plan['id'], $amount, $plan['profit_rate'], $profitPerCycle,
+                $plan['interval_label'], $plan['interval_hours'], $plan['maturity'],
+                $plan['is_lifetime'], $plan['is_capital_back'], $trx, $nextPayout, $now, $now,
+            ]
+        );
+
+        record_transaction($user['id'], $amount, 0, $newWalletBal, '-', $wallet, 'Allocated to ' . $plan['name'] . ' strategy', $trx);
+        distribute_referral_bonus((int) $user['id'], $amount, 'invest');
+        Mailer::send(
+            (int) $user['id'],
+            $user['email'],
+            $user['firstname'],
+            'Strategy Allocation Confirmed — ' . $plan['name'],
+            'Your portfolio mandate is now active.',
+            'Your allocation has been processed successfully, below are the details of your transaction.',
+            [
+                'Transaction ID' => $trx,
+                'Strategy' => $plan['name'] . ' (' . number_format((float) $plan['profit_rate'], 2) . '% ' . $plan['interval_label'] . ')',
+                'Amount' => money($amount),
+                'Transaction Status' => 'Active',
+            ]
+        );
+    });
+
+    flash('success', sprintf('Successfully allocated %s to %s!', money($amount), $plan['name']));
+    redirect('/dashboard/investments');
+}
+
+if ($method === 'GET' && $path === '/dashboard/investments') {
+    $user = require_user();
+    $investments = Database::fetchAll(
+        'SELECT i.*, p.name AS plan_name FROM investments i JOIN plans p ON p.id = i.plan_id WHERE i.user_id = ? ORDER BY i.id DESC',
+        [$user['id']]
+    );
+    view('user/investments', ['title' => 'Active Allocations', 'user' => $user, 'investments' => $investments], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/investments/settle') {
+    verify_csrf();
+    $user = require_user();
+    $count = process_due_yields((int) $user['id']);
+    flash($count > 0 ? 'success' : 'info', $count > 0 ? "Settled {$count} due yield cycle(s) into your Yield Wallet." : 'No allocation cycles are currently due for payout.');
+    redirect('/dashboard/investments');
+}
+
+if ($method === 'GET' && $path === '/dashboard/deposit') {
+    $user = require_user();
+    $gateways = Database::fetchAll('SELECT * FROM gateways WHERE status = 1 ORDER BY id ASC');
+    $deposits = Database::fetchAll(
+        'SELECT f.*, g.name AS gateway_name FROM funds f JOIN gateways g ON g.id = f.gateway_id WHERE f.user_id = ? ORDER BY f.id DESC',
+        [$user['id']]
+    );
+    view('user/deposit', ['title' => 'Deposit Funds', 'user' => $user, 'gateways' => $gateways, 'deposits' => $deposits], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/deposit') {
+    verify_csrf();
+    $user = require_user();
+    $gwId = (int) ($_POST['gateway_id'] ?? 0);
+    $amount = round((float) ($_POST['amount'] ?? 0), 2);
+    $proof = trim((string) ($_POST['proof_note'] ?? ''));
+
+    $gw = Database::fetch('SELECT * FROM gateways WHERE id = ? AND status = 1', [$gwId]);
+    if (!$gw || $amount < (float) $gw['min_amount'] || $amount > (float) $gw['max_amount'] || $proof === '') {
+        flash('error', 'Please select a valid rail, amount within range, and include your transaction reference.');
+        redirect('/dashboard/deposit');
+    }
+    $charge = round((float) $gw['fixed_charge'] + ($amount * (float) $gw['percent_charge'] / 100), 2);
+    $final = round($amount + $charge, 2);
+    $now = date('Y-m-d H:i:s');
+    $trx = trx_code('TFLDEP');
+    Database::query(
+        'INSERT INTO funds (user_id, gateway_id, amount, charge, final_amount, proof_note, trx_id, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+        [$user['id'], $gw['id'], $amount, $charge, $final, $proof, $trx, $now, $now]
+    );
+    Mailer::send(
+        (int) $user['id'],
+        $user['email'],
+        $user['firstname'],
+        'Deposit Request Received — ' . $trx,
+        "It's nice reaching you again.",
+        'Your deposit request has been received successfully, below are the details of your transaction.',
+        [
+            'Transaction ID' => $trx,
+            'Amount' => money($amount),
+            'Payment Rail' => $gw['name'],
+            'Transaction Status' => 'Pending verification',
+        ]
+    );
+    flash('success', 'Deposit request submitted and awaiting treasury verification.');
+    redirect('/dashboard/deposit');
+}
+
+if ($method === 'GET' && $path === '/dashboard/withdraw') {
+    $user = require_user();
+    $methods = Database::fetchAll('SELECT * FROM payout_methods WHERE status = 1 ORDER BY id ASC');
+    $payouts = Database::fetchAll(
+        'SELECT p.*, m.name AS method_name FROM payout_logs p JOIN payout_methods m ON m.id = p.method_id WHERE p.user_id = ? ORDER BY p.id DESC',
+        [$user['id']]
+    );
+    view('user/withdraw', ['title' => 'Withdraw Payout', 'user' => $user, 'methods' => $methods, 'payouts' => $payouts], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/withdraw') {
+    verify_csrf();
+    $user = require_user();
+    $methodId = (int) ($_POST['method_id'] ?? 0);
+    $wallet = ($_POST['wallet_type'] ?? 'yield') === 'deposit' ? 'deposit' : 'yield';
+    $amount = round((float) ($_POST['amount'] ?? 0), 2);
+    $dest = trim((string) ($_POST['destination'] ?? ''));
+
+    $pm = Database::fetch('SELECT * FROM payout_methods WHERE id = ? AND status = 1', [$methodId]);
+    if (!$pm || $dest === '' || $amount < (float) $pm['min_amount'] || $amount > (float) $pm['max_amount']) {
+        flash('error', 'Enter a valid destination and amount within the selected payout rail limits.');
+        redirect('/dashboard/withdraw');
+    }
+
+    $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
+    if ($amount > (float) $user[$col]) {
+        flash('error', 'Insufficient balance in the selected wallet.');
+        redirect('/dashboard/withdraw');
+    }
+
+    $charge = round((float) $pm['fixed_charge'] + ($amount * (float) $pm['percent_charge'] / 100), 2);
+    $net = round(max(0, $amount - $charge), 2);
+
+    Database::transaction(function () use ($user, $pm, $wallet, $col, $dest, $amount, $charge, $net): void {
+        $now = date('Y-m-d H:i:s');
+        $newBal = round((float) $user[$col] - $amount, 2);
+        $trx = trx_code('TFLPAY');
+        Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$newBal, $now, $user['id']]);
+        Database::query(
+            'INSERT INTO payout_logs (user_id, method_id, wallet_type, destination, amount, charge, net_amount, trx_id, status, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+            [$user['id'], $pm['id'], $wallet, $dest, $amount, $charge, $net, $trx, $now, $now]
+        );
+        record_transaction($user['id'], $amount, $charge, $newBal, '-', $wallet, 'Withdrawal request via ' . $pm['name'], $trx);
+        Mailer::send(
+            (int) $user['id'],
+            $user['email'],
+            $user['firstname'],
+            'Withdrawal Application Received — ' . $trx,
+            "It's nice reaching you again.",
+            'Your withdrawal application has been received successfully, below are the details of your transaction.',
+            [
+                'Transaction ID' => $trx,
+                'Amount' => money($amount),
+                'Net Payout' => money($net),
+                'Transaction Status' => 'Pending approval',
+            ]
+        );
+    });
+
+    flash('success', 'Withdrawal request submitted. Funds are reserved pending approval.');
+    redirect('/dashboard/withdraw');
+}
+
+if ($method === 'GET' && $path === '/dashboard/transfer') {
+    $user = require_user();
+    $transfers = Database::fetchAll(
+        'SELECT t.*, s.username AS sender_username, r.username AS receiver_username
+         FROM money_transfers t
+         JOIN users s ON s.id = t.sender_id
+         JOIN users r ON r.id = t.receiver_id
+         WHERE t.sender_id = ? OR t.receiver_id = ?
+         ORDER BY t.id DESC',
+        [$user['id'], $user['id']]
+    );
+    view('user/transfer', ['title' => 'Internal Transfer', 'user' => $user, 'transfers' => $transfers], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/transfer') {
+    verify_csrf();
+    $user = require_user();
+    $recipientKey = trim((string) ($_POST['recipient'] ?? ''));
+    $amount = round((float) ($_POST['amount'] ?? 0), 2);
+    $min = (float) setting('min_transfer', 25);
+    $max = (float) setting('max_transfer', 50000);
+    $fee = round(($amount * (float) setting('transfer_charge', 0)) / 100, 2);
+    $total = round($amount + $fee, 2);
+
+    $recipient = Database::fetch(
+        'SELECT * FROM users WHERE (LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)) AND id != ?',
+        [$recipientKey, $recipientKey, $user['id']]
+    );
+    if (!$recipient) {
+        flash('error', 'Recipient account not found.');
+        redirect('/dashboard/transfer');
+    }
+    if ($amount < $min || $amount > $max || $total > (float) $user['balance']) {
+        flash('error', 'Check transfer limits and ensure your Deposit Wallet covers the amount plus fee.');
+        redirect('/dashboard/transfer');
+    }
+
+    Database::transaction(function () use ($user, $recipient, $amount, $fee, $total): void {
+        $trx = trx_code('TFLTRF');
+        $senderNew = round((float) $user['balance'] - $total, 2);
+        $recNew = round((float) $recipient['balance'] + $amount, 2);
+        $now = date('Y-m-d H:i:s');
+        Database::query('UPDATE users SET balance = ?, updated_at = ? WHERE id = ?', [$senderNew, $now, $user['id']]);
+        Database::query('UPDATE users SET balance = ?, updated_at = ? WHERE id = ?', [$recNew, $now, $recipient['id']]);
+        Database::query(
+            'INSERT INTO money_transfers (sender_id, receiver_id, amount, charge, trx_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$user['id'], $recipient['id'], $amount, $fee, $trx, $now]
+        );
+        record_transaction($user['id'], $amount, $fee, $senderNew, '-', 'deposit', 'Sent internal transfer to @' . $recipient['username'], $trx);
+        record_transaction($recipient['id'], $amount, 0, $recNew, '+', 'deposit', 'Received internal transfer from @' . $user['username'], $trx);
+    });
+
+    flash('success', sprintf('Transferred %s to @%s.', money($amount), $recipient['username']));
+    redirect('/dashboard/transfer');
+}
+
+if ($method === 'GET' && $path === '/dashboard/transactions') {
+    $user = require_user();
+    $filter = in_array($_GET['type'] ?? '', ['deposit', 'yield'], true) ? $_GET['type'] : '';
+    if ($filter !== '') {
+        $transactions = Database::fetchAll('SELECT * FROM transactions WHERE user_id = ? AND balance_type = ? ORDER BY id DESC', [$user['id'], $filter]);
+    } else {
+        $transactions = Database::fetchAll('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC', [$user['id']]);
+    }
+    view('user/transactions', ['title' => 'Transaction Ledger', 'user' => $user, 'transactions' => $transactions, 'filter' => $filter], 'layouts/user');
+    exit;
+}
+
+if ($method === 'GET' && ($m = $match('/dashboard/receipt/{id}', $path))) {
+    $user = require_user();
+    $tx = Database::fetch('SELECT * FROM transactions WHERE id = ? AND user_id = ?', [(int) $m['id'], $user['id']]);
+    if (!$tx) {
+        flash('error', 'Receipt not found.');
+        redirect('/dashboard/transactions');
+    }
+    $statusLabel = 'Completed';
+    $fundStatus = Database::scalar('SELECT status FROM funds WHERE trx_id = ?', [$tx['trx_id']]);
+    $payStatus = Database::scalar('SELECT status FROM payout_logs WHERE trx_id = ?', [$tx['trx_id']]);
+    $st = $fundStatus ?? $payStatus;
+    if ($st !== null) {
+        $statusLabel = match ((int) $st) { 1 => 'Pending', 3 => 'Rejected', default => 'Completed' };
+    }
+    view('shared/receipt', [
+        'tx' => $tx,
+        'owner' => $user,
+        'statusLabel' => $statusLabel,
+        'backUrl' => '/dashboard/transactions',
+    ], null);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/dashboard/notifications') {
+    $user = require_user();
+    $emails = Database::fetchAll('SELECT * FROM email_logs WHERE user_id = ? ORDER BY id DESC', [$user['id']]);
+    $selectedId = isset($_GET['id']) ? (int) $_GET['id'] : (int) ($emails[0]['id'] ?? 0);
+    $selected = null;
+    foreach ($emails as $em) {
+        if ((int) $em['id'] === $selectedId) {
+            $selected = $em;
+            break;
+        }
+    }
+    if (!$selected && $emails) {
+        $selected = $emails[0];
+    }
+    view('user/notifications', ['title' => 'Notifications', 'user' => $user, 'emails' => $emails, 'selected' => $selected], 'layouts/user');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/dashboard/referrals') {
+    $user = require_user();
+    $levels = Database::fetchAll('SELECT * FROM referrals WHERE commission_type = ? ORDER BY level ASC', ['invest']);
+    $referrals = Database::fetchAll('SELECT firstname, lastname, username, total_invest, created_at FROM users WHERE referral_id = ? ORDER BY id DESC', [$user['id']]);
+    $bonuses = Database::fetchAll(
+        'SELECT b.*, u.username AS from_username FROM referral_bonuses b JOIN users u ON u.id = b.from_user_id WHERE b.to_user_id = ? ORDER BY b.id DESC',
+        [$user['id']]
+    );
+    view('user/referrals', ['title' => 'Partner Referrals', 'user' => $user, 'levels' => $levels, 'referrals' => $referrals, 'bonuses' => $bonuses], 'layouts/user');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/dashboard/rankings') {
+    $user = require_user();
+    $rankings = Database::fetchAll('SELECT * FROM rankings WHERE status = 1 ORDER BY sort_order ASC');
+    view('user/rankings', ['title' => 'Investor Tiers', 'user' => $user, 'rankings' => $rankings], 'layouts/user');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/dashboard/kyc') {
+    $user = require_user();
+    $submissions = Database::fetchAll('SELECT * FROM kycs WHERE user_id = ? ORDER BY id DESC', [$user['id']]);
+    view('user/kyc', ['title' => 'Identity Verification', 'user' => $user, 'submissions' => $submissions], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/kyc') {
+    verify_csrf();
+    $user = require_user();
+    $type = ($_POST['kyc_type'] ?? 'identity') === 'address' ? 'address' : 'identity';
+    $docType = trim((string) ($_POST['document_type'] ?? 'Passport'));
+    $docNum = trim((string) ($_POST['document_number'] ?? ''));
+    $address = trim((string) ($_POST['full_address'] ?? ''));
+    $notes = trim((string) ($_POST['notes'] ?? ''));
+    if ($docNum === '' || $address === '') {
+        flash('error', 'Document number and residential address are required.');
+        redirect('/dashboard/kyc');
+    }
+    $now = date('Y-m-d H:i:s');
+    Database::query(
+        'INSERT INTO kycs (user_id, kyc_type, document_type, document_number, full_address, notes, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)',
+        [$user['id'], $type, $docType, $docNum, $address, $notes, $now, $now]
+    );
+    $col = $type === 'address' ? 'address_verify' : 'identity_verify';
+    Database::query("UPDATE users SET {$col} = 1, updated_at = ? WHERE id = ?", [$now, $user['id']]);
+    flash('success', 'Verification submitted for compliance review.');
+    redirect('/dashboard/kyc');
+}
+
+if ($method === 'GET' && $path === '/dashboard/support') {
+    $user = require_user();
+    $tickets = Database::fetchAll('SELECT * FROM tickets WHERE user_id = ? ORDER BY id DESC', [$user['id']]);
+    view('user/support', ['title' => 'Support Tickets', 'user' => $user, 'tickets' => $tickets], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/support') {
+    verify_csrf();
+    $user = require_user();
+    $subject = trim((string) ($_POST['subject'] ?? ''));
+    $priority = in_array($_POST['priority'] ?? 'Normal', ['Normal', 'High', 'Urgent'], true) ? $_POST['priority'] : 'Normal';
+    $message = trim((string) ($_POST['message'] ?? ''));
+    if ($subject === '' || $message === '') {
+        flash('error', 'Please enter both a subject and message.');
+        redirect('/dashboard/support');
+    }
+    $now = date('Y-m-d H:i:s');
+    $code = 'TKT-' . random_int(10000, 99999);
+    Database::query(
+        'INSERT INTO tickets (user_id, ticket_code, subject, priority, status, last_reply, created_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
+        [$user['id'], $code, $subject, $priority, $now, $now]
+    );
+    $tid = Database::lastId();
+    Database::query(
+        'INSERT INTO ticket_messages (ticket_id, sender_type, sender_name, message, created_at) VALUES (?, ?, ?, ?, ?)',
+        [$tid, 'user', $user['firstname'] . ' ' . $user['lastname'], $message, $now]
+    );
+    flash('success', 'Support ticket ' . $code . ' created.');
+    redirect('/dashboard/support/' . $tid);
+}
+
+if ($method === 'GET' && ($m = $match('/dashboard/support/{id}', $path))) {
+    $user = require_user();
+    $ticket = Database::fetch('SELECT * FROM tickets WHERE id = ? AND user_id = ?', [(int) $m['id'], $user['id']]);
+    if (!$ticket) {
+        flash('error', 'Ticket not found.');
+        redirect('/dashboard/support');
+    }
+    $messages = Database::fetchAll('SELECT * FROM ticket_messages WHERE ticket_id = ? ORDER BY id ASC', [$ticket['id']]);
+    view('user/ticket-view', ['title' => 'Ticket ' . $ticket['ticket_code'], 'user' => $user, 'ticket' => $ticket, 'messages' => $messages], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/dashboard/support/{id}/reply', $path))) {
+    verify_csrf();
+    $user = require_user();
+    $ticket = Database::fetch('SELECT * FROM tickets WHERE id = ? AND user_id = ?', [(int) $m['id'], $user['id']]);
+    $message = trim((string) ($_POST['message'] ?? ''));
+    if ($ticket && $message !== '' && (int) $ticket['status'] !== 3) {
+        $now = date('Y-m-d H:i:s');
+        Database::query('INSERT INTO ticket_messages (ticket_id, sender_type, sender_name, message, created_at) VALUES (?, ?, ?, ?, ?)', [$ticket['id'], 'user', $user['firstname'] . ' ' . $user['lastname'], $message, $now]);
+        Database::query('UPDATE tickets SET status = 2, last_reply = ? WHERE id = ?', [$now, $ticket['id']]);
+        flash('success', 'Reply added to ticket.');
+    }
+    redirect('/dashboard/support/' . (int) $m['id']);
+}
+
+if ($method === 'GET' && $path === '/dashboard/settings') {
+    $user = require_user();
+    view('user/settings', ['title' => 'Account Settings', 'user' => $user], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/settings/profile') {
+    verify_csrf();
+    $user = require_user();
+    Database::query(
+        'UPDATE users SET firstname = ?, lastname = ?, phone = ?, country = ?, wallet_trc20 = ?, wallet_btc = ?, wallet_eth = ?, updated_at = ? WHERE id = ?',
+        [
+            trim((string) ($_POST['firstname'] ?? $user['firstname'])),
+            trim((string) ($_POST['lastname'] ?? $user['lastname'])),
+            trim((string) ($_POST['phone'] ?? '')),
+            trim((string) ($_POST['country'] ?? '')),
+            trim((string) ($_POST['wallet_trc20'] ?? '')),
+            trim((string) ($_POST['wallet_btc'] ?? '')),
+            trim((string) ($_POST['wallet_eth'] ?? '')),
+            date('Y-m-d H:i:s'),
+            $user['id'],
+        ]
+    );
+    flash('success', 'Profile and payout wallets updated.');
+    redirect('/dashboard/settings');
+}
+
+if ($method === 'POST' && $path === '/dashboard/settings/password') {
+    verify_csrf();
+    $user = require_user();
+    $current = (string) ($_POST['current_password'] ?? '');
+    $new = (string) ($_POST['new_password'] ?? '');
+    $confirm = (string) ($_POST['new_password_confirmation'] ?? '');
+    if (!password_verify($current, $user['password'])) {
+        flash('error', 'Current password is incorrect.');
+        redirect('/dashboard/settings');
+    }
+    if (strlen($new) < 8 || $new !== $confirm) {
+        flash('error', 'New password must be at least 8 characters and match confirmation.');
+        redirect('/dashboard/settings');
+    }
+    Database::query('UPDATE users SET password = ?, updated_at = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $user['id']]);
+    flash('success', 'Your password has been updated.');
+    redirect('/dashboard/settings');
+}
+
+// ---------------- ADMIN ROUTES ----------------
+
+if ($method === 'GET' && $path === '/admin/login') {
+    if (current_admin()) redirect('/admin');
+    view('auth/admin-login', ['title' => 'Admin Console Sign In'], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/login') {
+    verify_csrf();
+    $login = trim((string) ($_POST['login'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
+    $admin = Database::fetch(
+        'SELECT * FROM admins WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)',
+        [$login, $login]
+    );
+    if (!$admin || !password_verify($password, $admin['password'])) {
+        save_old($_POST);
+        flash('error', 'Invalid administrator credentials.');
+        redirect('/admin/login');
+    }
+    session_regenerate_id(true);
+    $_SESSION['admin_id'] = (int) $admin['id'];
+    Database::query('UPDATE admins SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $admin['id']]);
+    flash('success', 'Signed in to the TrustedFundsLtd Admin Console.');
+    redirect('/admin');
+}
+
+if ($method === 'GET' && $path === '/admin/logout') {
+    unset($_SESSION['admin_id']);
+    redirect('/admin/login');
+}
+
+if ($method === 'GET' && $path === '/admin') {
+    require_admin();
+    $stats = [
+        'total_users' => (int) (Database::scalar('SELECT COUNT(*) FROM users') ?? 0),
+        'active_capital' => (float) (Database::scalar('SELECT COALESCE(SUM(amount),0) FROM investments WHERE status = 1') ?? 0),
+        'active_investments' => (int) (Database::scalar('SELECT COUNT(*) FROM investments WHERE status = 1') ?? 0),
+        'total_deposits' => (float) (Database::scalar('SELECT COALESCE(SUM(amount),0) FROM funds WHERE status = 2') ?? 0),
+        'pending_deposits' => (int) (Database::scalar('SELECT COUNT(*) FROM funds WHERE status = 1') ?? 0),
+        'total_payouts' => (float) (Database::scalar('SELECT COALESCE(SUM(amount),0) FROM payout_logs WHERE status = 2') ?? 0),
+        'pending_payouts' => (int) (Database::scalar('SELECT COUNT(*) FROM payout_logs WHERE status = 1') ?? 0),
+        'pending_kyc' => (int) (Database::scalar('SELECT COUNT(*) FROM kycs WHERE status = 1') ?? 0),
+        'open_tickets' => (int) (Database::scalar('SELECT COUNT(*) FROM tickets WHERE status IN (0,2)') ?? 0),
+    ];
+    $pendingDeposits = Database::fetchAll(
+        'SELECT f.*, u.username, g.name AS gateway_name FROM funds f JOIN users u ON u.id = f.user_id JOIN gateways g ON g.id = f.gateway_id WHERE f.status = 1 ORDER BY f.id DESC LIMIT 6'
+    );
+    $pendingPayouts = Database::fetchAll(
+        'SELECT p.*, u.username, m.name AS method_name FROM payout_logs p JOIN users u ON u.id = p.user_id JOIN payout_methods m ON m.id = p.method_id WHERE p.status = 1 ORDER BY p.id DESC LIMIT 6'
+    );
+    view('admin/dashboard', ['title' => 'Admin Overview', 'stats' => $stats, 'pendingDeposits' => $pendingDeposits, 'pendingPayouts' => $pendingPayouts], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/run-yields') {
+    verify_csrf();
+    require_admin();
+    $count = process_due_yields();
+    flash($count > 0 ? 'success' : 'info', $count > 0 ? "Processed {$count} due yield payout cycle(s)." : 'No investments are currently due.');
+    redirect($_SERVER['HTTP_REFERER'] ?? '/admin');
+}
+
+if ($method === 'GET' && $path === '/admin/users') {
+    require_admin();
+    $search = trim((string) ($_GET['q'] ?? ''));
+    if ($search !== '') {
+        $like = '%' . $search . '%';
+        $users = Database::fetchAll('SELECT * FROM users WHERE username LIKE ? OR email LIKE ? OR firstname LIKE ? OR lastname LIKE ? ORDER BY id DESC', [$like, $like, $like, $like]);
+    } else {
+        $users = Database::fetchAll('SELECT * FROM users ORDER BY id DESC');
+    }
+    view('admin/users', ['title' => 'Clients & Balances', 'users' => $users, 'search' => $search], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/balance', $path))) {
+    verify_csrf();
+    require_admin();
+    $user = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
+    $amount = round((float) ($_POST['amount'] ?? 0), 2);
+    $wallet = ($_POST['wallet_type'] ?? 'deposit') === 'yield' ? 'yield' : 'deposit';
+    $dir = ($_POST['direction'] ?? 'credit') === 'debit' ? 'debit' : 'credit';
+    if ($user && $amount > 0) {
+        $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
+        $newBal = $dir === 'credit'
+            ? round((float) $user[$col] + $amount, 2)
+            : round(max(0, (float) $user[$col] - $amount), 2);
+        Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$newBal, date('Y-m-d H:i:s'), $user['id']]);
+        record_transaction((int) $user['id'], $amount, 0, $newBal, $dir === 'credit' ? '+' : '-', $wallet, 'Admin balance adjustment (' . $dir . ')');
+        flash('success', sprintf('Updated @%s %s wallet to %s.', $user['username'], $wallet, money($newBal)));
+    }
+    redirect('/admin/users');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $user = Database::fetch('SELECT id, status FROM users WHERE id = ?', [(int) $m['id']]);
+    if ($user) {
+        $next = (int) $user['status'] === 1 ? 0 : 1;
+        Database::query('UPDATE users SET status = ?, updated_at = ? WHERE id = ?', [$next, date('Y-m-d H:i:s'), $user['id']]);
+        flash('success', 'Client status updated.');
+    }
+    redirect('/admin/users');
+}
+
+if ($method === 'GET' && $path === '/admin/deposits') {
+    require_admin();
+    $deposits = Database::fetchAll(
+        'SELECT f.*, u.username, g.name AS gateway_name FROM funds f JOIN users u ON u.id = f.user_id JOIN gateways g ON g.id = f.gateway_id ORDER BY f.id DESC'
+    );
+    view('admin/deposits', ['title' => 'Manage Deposits', 'deposits' => $deposits], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/deposits/{id}/action', $path))) {
+    verify_csrf();
+    require_admin();
+    $action = $_POST['action'] ?? '';
+    $feedback = trim((string) ($_POST['feedback'] ?? ''));
+    $fund = Database::fetch('SELECT f.*, g.name AS gateway_name FROM funds f JOIN gateways g ON g.id = f.gateway_id WHERE f.id = ?', [(int) $m['id']]);
+    if ($fund && (int) $fund['status'] === 1 && in_array($action, ['approve', 'reject'], true)) {
+        Database::transaction(function () use ($fund, $action, $feedback): void {
+            $now = date('Y-m-d H:i:s');
+            $user = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $fund['user_id']]);
+            if ($action === 'approve') {
+                $newBal = round((float) $user['balance'] + (float) $fund['amount'], 2);
+                $newDep = round((float) $user['total_deposit'] + (float) $fund['amount'], 2);
+                Database::query('UPDATE users SET balance = ?, total_deposit = ?, updated_at = ? WHERE id = ?', [$newBal, $newDep, $now, $user['id']]);
+                Database::query('UPDATE funds SET status = 2, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Approved by admin', $now, $fund['id']]);
+                record_transaction((int) $user['id'], (float) $fund['amount'], 0, $newBal, '+', 'deposit', 'Deposit approved via ' . $fund['gateway_name'], $fund['trx_id']);
+                Mailer::send(
+                    (int) $user['id'], $user['email'], $user['firstname'],
+                    'Deposit Approved — ' . $fund['trx_id'],
+                    "It's nice reaching you again.",
+                    'Your deposit has been verified and credited to your Deposit Wallet.',
+                    ['Transaction ID' => $fund['trx_id'], 'Amount' => money($fund['amount']), 'Transaction Status' => 'Approved']
+                );
+            } else {
+                Database::query('UPDATE funds SET status = 3, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Rejected by admin', $now, $fund['id']]);
+                Mailer::send(
+                    (int) $user['id'], $user['email'], $user['firstname'],
+                    'Deposit Declined — ' . $fund['trx_id'],
+                    "It's nice reaching you again.",
+                    'We could not verify your deposit submission. Please contact our desk for assistance.',
+                    ['Transaction ID' => $fund['trx_id'], 'Amount' => money($fund['amount']), 'Transaction Status' => 'Rejected']
+                );
+            }
+        });
+        flash('success', 'Deposit marked as ' . ($action === 'approve' ? 'approved and credited.' : 'rejected.'));
+    }
+    redirect($_SERVER['HTTP_REFERER'] ?? '/admin/deposits');
+}
+
+if ($method === 'GET' && $path === '/admin/payouts') {
+    require_admin();
+    $payouts = Database::fetchAll(
+        'SELECT p.*, u.username, m.name AS method_name FROM payout_logs p JOIN users u ON u.id = p.user_id JOIN payout_methods m ON m.id = p.method_id ORDER BY p.id DESC'
+    );
+    view('admin/payouts', ['title' => 'Manage Payouts', 'payouts' => $payouts], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/payouts/{id}/action', $path))) {
+    verify_csrf();
+    require_admin();
+    $action = $_POST['action'] ?? '';
+    $feedback = trim((string) ($_POST['feedback'] ?? ''));
+    $payout = Database::fetch('SELECT p.*, m.name AS method_name FROM payout_logs p JOIN payout_methods m ON m.id = p.method_id WHERE p.id = ?', [(int) $m['id']]);
+    if ($payout && (int) $payout['status'] === 1 && in_array($action, ['approve', 'reject'], true)) {
+        Database::transaction(function () use ($payout, $action, $feedback): void {
+            $now = date('Y-m-d H:i:s');
+            $user = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $payout['user_id']]);
+            if ($action === 'approve') {
+                Database::query('UPDATE payout_logs SET status = 2, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Paid by treasury desk', $now, $payout['id']]);
+                Mailer::send(
+                    (int) $user['id'], $user['email'], $user['firstname'],
+                    'Withdrawal Approved — ' . $payout['trx_id'],
+                    "It's nice reaching you again.",
+                    'Your withdrawal request has been approved and dispatched, below are the details of your transaction.',
+                    ['Transaction ID' => $payout['trx_id'], 'Amount' => money($payout['amount']), 'Net Payout' => money($payout['net_amount']), 'Transaction Status' => 'Approved']
+                );
+            } else {
+                $col = $payout['wallet_type'] === 'deposit' ? 'balance' : 'interest_balance';
+                $refunded = round((float) $user[$col] + (float) $payout['amount'], 2);
+                Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$refunded, $now, $user['id']]);
+                Database::query('UPDATE payout_logs SET status = 3, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Rejected and refunded', $now, $payout['id']]);
+                record_transaction((int) $user['id'], (float) $payout['amount'], 0, $refunded, '+', $payout['wallet_type'], 'Refund for rejected payout ' . $payout['trx_id']);
+                Mailer::send(
+                    (int) $user['id'], $user['email'], $user['firstname'],
+                    'Withdrawal Rejected & Refunded — ' . $payout['trx_id'],
+                    "It's nice reaching you again.",
+                    'Your withdrawal request could not be completed and the full amount has been returned to your wallet.',
+                    ['Transaction ID' => $payout['trx_id'], 'Amount' => money($payout['amount']), 'Transaction Status' => 'Rejected & Refunded']
+                );
+            }
+        });
+        flash('success', $action === 'approve' ? 'Payout approved.' : 'Payout rejected and balance refunded to client.');
+    }
+    redirect($_SERVER['HTTP_REFERER'] ?? '/admin/payouts');
+}
+
+if ($method === 'GET' && $path === '/admin/plans') {
+    require_admin();
+    $plans = Database::fetchAll('SELECT * FROM plans ORDER BY minimum_amount ASC');
+    view('admin/plans', ['title' => 'Manage Trading Plans', 'plans' => $plans], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/plans') {
+    verify_csrf();
+    require_admin();
+    Database::query(
+        'INSERT INTO plans (name, badge, strategy_tag, description, minimum_amount, maximum_amount, profit_rate, interval_label, interval_hours, maturity, is_capital_back, is_lifetime, featured, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 24, ?, ?, 0, ?, 1, ?)',
+        [
+            trim((string) ($_POST['name'] ?? '')),
+            trim((string) ($_POST['badge'] ?? '')),
+            trim((string) ($_POST['strategy_tag'] ?? 'Multi-Asset')),
+            trim((string) ($_POST['description'] ?? '')),
+            (float) ($_POST['minimum_amount'] ?? 100),
+            (float) ($_POST['maximum_amount'] ?? 50000),
+            (float) ($_POST['profit_rate'] ?? 1.0),
+            'Daily',
+            max(1, (int) ($_POST['maturity'] ?? 20)),
+            isset($_POST['is_capital_back']) ? 1 : 0,
+            isset($_POST['featured']) ? 1 : 0,
+            date('Y-m-d H:i:s'),
+        ]
+    );
+    flash('success', 'New strategy plan created.');
+    redirect('/admin/plans');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/plans/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $p = Database::fetch('SELECT id, status FROM plans WHERE id = ?', [(int) $m['id']]);
+    if ($p) {
+        Database::query('UPDATE plans SET status = ? WHERE id = ?', [(int) $p['status'] === 1 ? 0 : 1, $p['id']]);
+        flash('success', 'Plan status updated.');
+    }
+    redirect('/admin/plans');
+}
+
+if ($method === 'GET' && $path === '/admin/investments') {
+    require_admin();
+    $investments = Database::fetchAll(
+        'SELECT i.*, u.username, p.name AS plan_name FROM investments i JOIN users u ON u.id = i.user_id JOIN plans p ON p.id = i.plan_id ORDER BY i.id DESC'
+    );
+    view('admin/investments', ['title' => 'Active Allocations', 'investments' => $investments], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/admin/kyc') {
+    require_admin();
+    $submissions = Database::fetchAll('SELECT k.*, u.username, u.email FROM kycs k JOIN users u ON u.id = k.user_id ORDER BY k.id DESC');
+    view('admin/kyc', ['title' => 'KYC Reviews', 'submissions' => $submissions], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/kyc/{id}/action', $path))) {
+    verify_csrf();
+    require_admin();
+    $action = $_POST['action'] ?? '';
+    $feedback = trim((string) ($_POST['feedback'] ?? ''));
+    $kyc = Database::fetch('SELECT * FROM kycs WHERE id = ?', [(int) $m['id']]);
+    if ($kyc && (int) $kyc['status'] === 1 && in_array($action, ['approve', 'reject'], true)) {
+        $next = $action === 'approve' ? 2 : 3;
+        $now = date('Y-m-d H:i:s');
+        Database::query('UPDATE kycs SET status = ?, feedback = ?, updated_at = ? WHERE id = ?', [$next, $feedback, $now, $kyc['id']]);
+        $col = $kyc['kyc_type'] === 'address' ? 'address_verify' : 'identity_verify';
+        Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$next, $now, $kyc['user_id']]);
+        flash('success', 'KYC submission ' . ($action === 'approve' ? 'approved.' : 'rejected.'));
+    }
+    redirect('/admin/kyc');
+}
+
+if ($method === 'GET' && $path === '/admin/tickets') {
+    require_admin();
+    $tickets = Database::fetchAll('SELECT t.*, u.username FROM tickets t JOIN users u ON u.id = t.user_id ORDER BY t.id DESC');
+    view('admin/tickets', ['title' => 'Support Tickets', 'tickets' => $tickets], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'GET' && ($m = $match('/admin/tickets/{id}', $path))) {
+    require_admin();
+    $ticket = Database::fetch('SELECT t.*, u.username FROM tickets t JOIN users u ON u.id = t.user_id WHERE t.id = ?', [(int) $m['id']]);
+    if (!$ticket) redirect('/admin/tickets');
+    $messages = Database::fetchAll('SELECT * FROM ticket_messages WHERE ticket_id = ? ORDER BY id ASC', [$ticket['id']]);
+    view('admin/ticket-view', ['title' => 'Ticket ' . $ticket['ticket_code'], 'ticket' => $ticket, 'messages' => $messages], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/tickets/{id}/reply', $path))) {
+    verify_csrf();
+    $admin = require_admin();
+    $ticket = Database::fetch('SELECT * FROM tickets WHERE id = ?', [(int) $m['id']]);
+    $message = trim((string) ($_POST['message'] ?? ''));
+    $close = ($_POST['close'] ?? '0') === '1';
+    if ($ticket && $message !== '') {
+        $now = date('Y-m-d H:i:s');
+        Database::query('INSERT INTO ticket_messages (ticket_id, sender_type, sender_name, message, created_at) VALUES (?, ?, ?, ?, ?)', [$ticket['id'], 'admin', $admin['name'], $message, $now]);
+        Database::query('UPDATE tickets SET status = ?, last_reply = ? WHERE id = ?', [$close ? 3 : 1, $now, $ticket['id']]);
+        flash('success', $close ? 'Reply sent and ticket closed.' : 'Reply sent to client.');
+    }
+    redirect('/admin/tickets/' . (int) $m['id']);
+}
+
+if ($method === 'GET' && $path === '/admin/referrals') {
+    require_admin();
+    $levels = Database::fetchAll('SELECT * FROM referrals WHERE commission_type = ? ORDER BY level ASC', ['invest']);
+    view('admin/referrals', ['title' => 'Referral Commission Tiers', 'levels' => $levels], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/referrals') {
+    verify_csrf();
+    require_admin();
+    foreach (($_POST['levels'] ?? []) as $id => $pct) {
+        Database::query('UPDATE referrals SET percent = ? WHERE id = ?', [max(0, (float) $pct), (int) $id]);
+    }
+    flash('success', 'Referral commission percentages saved.');
+    redirect('/admin/referrals');
+}
+
+if ($method === 'GET' && $path === '/admin/emails') {
+    require_admin();
+    $settings = Database::fetch('SELECT * FROM settings WHERE id = 1') ?: [];
+    $clients = Database::fetchAll('SELECT id, firstname, lastname, email FROM users ORDER BY id ASC');
+    $emails = Database::fetchAll('SELECT * FROM email_logs ORDER BY id DESC LIMIT 40');
+    $selectedId = isset($_GET['id']) ? (int) $_GET['id'] : (int) ($emails[0]['id'] ?? 0);
+    $selected = null;
+    foreach ($emails as $em) {
+        if ((int) $em['id'] === $selectedId) {
+            $selected = $em;
+            break;
+        }
+    }
+    if (!$selected && $emails) {
+        $selected = $emails[0];
+    }
+    view('admin/emails', [
+        'title' => 'Email Notifications & Banner',
+        'settings' => $settings,
+        'clients' => $clients,
+        'emails' => $emails,
+        'selected' => $selected,
+    ], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/banner') {
+    verify_csrf();
+    require_admin();
+    Database::query(
+        'UPDATE settings SET banner_title = ?, banner_message = ?, banner_active = ?, updated_at = ? WHERE id = 1',
+        [
+            trim((string) ($_POST['banner_title'] ?? 'Notification')),
+            trim((string) ($_POST['banner_message'] ?? '')),
+            isset($_POST['banner_active']) ? 1 : 0,
+            date('Y-m-d H:i:s'),
+        ]
+    );
+    flash('success', 'Client Command Center notification banner updated.');
+    redirect('/admin/emails');
+}
+
+if ($method === 'POST' && $path === '/admin/emails/test') {
+    verify_csrf();
+    require_admin();
+    $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) ($_POST['user_id'] ?? 0)]);
+    if ($client) {
+        $subject = trim((string) ($_POST['subject'] ?? 'Account Notification'));
+        $amount = trim((string) ($_POST['amount'] ?? '$550.00'));
+        $statusLabel = trim((string) ($_POST['status_label'] ?? 'Pending approval'));
+        $trx = trx_code('TFL');
+        $emailId = Mailer::send(
+            (int) $client['id'],
+            $client['email'],
+            $client['firstname'],
+            $subject . ' — ' . $trx,
+            "It's nice reaching you again.",
+            'Your transaction notification has been generated successfully, below are the details of your transaction.',
+            [
+                'Transaction ID' => $trx,
+                'Amount' => $amount,
+                'Transaction Status' => $statusLabel,
+            ]
+        );
+        flash('success', 'Branded obsidian-and-gold email preview generated.');
+        redirect('/admin/emails?id=' . $emailId);
+    }
+    redirect('/admin/emails');
+}
+
+if ($method === 'GET' && ($m = $match('/admin/receipt/{id}', $path))) {
+    require_admin();
+    $tx = Database::fetch('SELECT * FROM transactions WHERE id = ?', [(int) $m['id']]);
+    if (!$tx) redirect('/admin');
+    $owner = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $tx['user_id']]);
+    view('shared/receipt', [
+        'tx' => $tx,
+        'owner' => $owner,
+        'statusLabel' => 'Completed',
+        'backUrl' => '/admin',
+    ], null);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/admin/messages') {
+    require_admin();
+    $messages = Database::fetchAll('SELECT * FROM contact_messages ORDER BY id DESC');
+    $subscribers = Database::fetchAll('SELECT * FROM subscribers ORDER BY id DESC');
+    view('admin/messages', ['title' => 'Inbox & Subscribers', 'messages' => $messages, 'subscribers' => $subscribers], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/admin/settings') {
+    require_admin();
+    $settings = Database::fetch('SELECT * FROM settings WHERE id = 1');
+    view('admin/settings', ['title' => 'Platform Settings', 'settings' => $settings], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/settings') {
+    verify_csrf();
+    require_admin();
+    Database::query(
+        'UPDATE settings SET site_title=?, site_domain=?, tagline=?, support_email=?, support_phone=?, office_address=?, currency=?, currency_symbol=?, min_transfer=?, max_transfer=?, transfer_charge=?, joining_bonus=?, payout_days=?, joining_bonus_enabled=?, investment_commission=?, registration_enabled=?, updated_at=? WHERE id = 1',
+        [
+            trim((string) ($_POST['site_title'] ?? 'TrustedFundsLtd')),
+            trim((string) ($_POST['site_domain'] ?? 'trustedfundsltd.com')),
+            trim((string) ($_POST['tagline'] ?? '')),
+            trim((string) ($_POST['support_email'] ?? 'support@trustedfundsltd.com')),
+            trim((string) ($_POST['support_phone'] ?? '')),
+            trim((string) ($_POST['office_address'] ?? '')),
+            trim((string) ($_POST['currency'] ?? 'USD')),
+            trim((string) ($_POST['currency_symbol'] ?? '$')),
+            (float) ($_POST['min_transfer'] ?? 25),
+            (float) ($_POST['max_transfer'] ?? 50000),
+            (float) ($_POST['transfer_charge'] ?? 0.5),
+            (float) ($_POST['joining_bonus'] ?? 0),
+            trim((string) ($_POST['payout_days'] ?? 'Mon,Tue,Wed,Thu,Fri,Sat,Sun')),
+            isset($_POST['joining_bonus_enabled']) ? 1 : 0,
+            isset($_POST['investment_commission']) ? 1 : 0,
+            isset($_POST['registration_enabled']) ? 1 : 0,
+            date('Y-m-d H:i:s'),
+        ]
+    );
+    flash('success', 'Platform settings updated.');
+    redirect('/admin/settings');
+}
+
+// 404 fallback
+http_response_code(404);
+view('public/legal', [
+    'title' => 'Page Not Found',
+    'heading' => '404 — Page Not Found',
+    'sections' => [
+        ['title' => 'We could not locate that route.', 'body' => 'Use the top navigation bar to return to the TrustedFundsLtd homepage or sign in to your dashboard.'],
+    ],
+], 'layouts/public');
