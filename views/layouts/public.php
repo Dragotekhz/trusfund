@@ -112,8 +112,8 @@
         <ul class="footer-links">
           <li><a href="/login">Client Sign In</a></li>
           <li><a href="/register">Create Account</a></li>
+          <li><a href="/forgot-password">Reset Password</a></li>
           <li><a href="/contact">Contact Desk</a></li>
-          <li><a href="/admin/login">Admin Console</a></li>
         </ul>
       </div>
 

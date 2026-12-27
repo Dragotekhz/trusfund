@@ -239,6 +239,10 @@ function require_admin(): array
     $admin = current_admin();
     if (!$admin || (int) $admin['status'] !== 1) {
         unset($_SESSION['admin_id']);
+        if (current_user()) {
+            flash('error', 'Access denied.');
+            redirect('/dashboard');
+        }
         flash('error', 'Please sign in with an administrator account.');
         redirect('/admin/login');
     }

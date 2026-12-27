@@ -1000,12 +1000,16 @@ if ($method === 'POST' && $path === '/dashboard/security/disable') {
 
 if ($method === 'GET' && $path === '/admin/login') {
     if (current_admin()) redirect('/admin');
+    if (current_user()) redirect('/dashboard');
     view('auth/admin-login', ['title' => 'Admin Console Sign In'], 'layouts/auth');
     exit;
 }
 
 if ($method === 'POST' && $path === '/admin/login') {
     verify_csrf();
+    if (current_user() && !current_admin()) {
+        redirect('/dashboard');
+    }
     $login = trim((string) ($_POST['login'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
     $admin = Database::fetch(

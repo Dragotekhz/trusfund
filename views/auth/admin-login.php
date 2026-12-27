@@ -15,15 +15,10 @@
   <button type="submit" class="btn btn-dark btn-block btn-lg">Sign In to Console</button>
 </form>
 
-<p class="text-center text-muted" style="font-size:13.5px; margin:18px 0 0;">
-  <a href="/login" style="text-decoration:underline; font-weight:600;">&larr; Back to Client Sign In</a>
-</p>
-
 <?php if (app_config('env') === 'local'): ?>
   <div class="demo-box" style="background:#fffbeb; border-color:#fcd34d; color:#92400e;">
     <strong>Local Test Admin Account</strong><br>
     Username / Email: <code>admin</code> / <code>admin@trustedfundsltd.com</code><br>
-    Password: <code>Trusted@2026!</code><br>
-    <a href="/login" style="text-decoration:underline; font-weight:600; display:inline-block; margin-top:6px;">&larr; Back to Client Sign In</a>
+    Password: <code>Trusted@2026!</code>
   </div>
 <?php endif; ?>
