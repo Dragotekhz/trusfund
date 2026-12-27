@@ -47,6 +47,8 @@ final class Database
                     }
                     require_once __DIR__ . '/Seeder.php';
                     Seeder::seedData(self::$pdo);
+                } else {
+                    self::syncLegacyDemoPasswords(self::$pdo);
                 }
             } else {
                 $dir = dirname($db['sqlite_path']);
@@ -65,6 +67,7 @@ final class Database
                     Seeder::migrateAndSeed(self::$pdo);
                 } else {
                     self::ensureUpgrades(self::$pdo);
+                    self::syncLegacyDemoPasswords(self::$pdo);
                 }
             }
         } catch (PDOException $e) {
@@ -78,6 +81,21 @@ final class Database
         }
 
         return self::$pdo;
+    }
+
+    private static function syncLegacyDemoPasswords(PDO $pdo): void
+    {
+        $newHash = null;
+        $admin = $pdo->query("SELECT id, password FROM admins WHERE username = 'admin' LIMIT 1")->fetch();
+        if ($admin && password_verify('Admin@2026!', $admin['password'])) {
+            $newHash = password_hash('Trusted@2026!', PASSWORD_DEFAULT);
+            $pdo->prepare('UPDATE admins SET password = ? WHERE id = ?')->execute([$newHash, $admin['id']]);
+        }
+        $user = $pdo->query("SELECT id, password FROM users WHERE email = 'demo@trustedfundsltd.com' LIMIT 1")->fetch();
+        if ($user && password_verify('Demo@2026!', $user['password'])) {
+            $newHash = $newHash ?: password_hash('Trusted@2026!', PASSWORD_DEFAULT);
+            $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([$newHash, $user['id']]);
+        }
     }
 
     private static function ensureUpgrades(PDO $pdo): void

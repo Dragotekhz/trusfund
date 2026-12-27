@@ -341,7 +341,8 @@ SQL;
             $now,
         ]);
 
-        // Admin account (local demo credentials)
+        // Admin account (shared test password with demo user)
+        $sharedPass = password_hash('Trusted@2026!', PASSWORD_DEFAULT);
         $pdo->prepare(
             'INSERT INTO admins (name, username, email, password, role, status, last_login, created_at)
              VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
@@ -349,14 +350,14 @@ SQL;
             'Platform Administrator',
             'admin',
             'admin@trustedfundsltd.com',
-            password_hash('Admin@2026!', PASSWORD_DEFAULT),
+            $sharedPass,
             'superadmin',
             $now,
             $now,
         ]);
 
         // Demo users
-        $userPass = password_hash('Demo@2026!', PASSWORD_DEFAULT);
+        $userPass = $sharedPass;
         $pdo->prepare(
             'INSERT INTO users (firstname, lastname, username, email, phone, country, balance, interest_balance, total_invest, total_deposit, total_interest_balance, identity_verify, address_verify, status, wallet_trc20, password, last_login, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)'

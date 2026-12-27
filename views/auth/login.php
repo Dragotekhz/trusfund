@@ -17,12 +17,15 @@
 <p class="text-center text-muted" style="font-size:14px; margin:20px 0 0;">
   New to <?= e(setting('site_domain', 'trustedfundsltd.com')) ?>? <a href="/register" class="text-accent"><strong>Create an account</strong></a>
 </p>
+<p class="text-center text-muted" style="font-size:13.5px; margin:10px 0 0;">
+  Administrator? <a href="/admin/login" style="text-decoration:underline; font-weight:600;">Admin Console Login &rarr;</a>
+</p>
 
 <?php if (app_config('env') === 'local'): ?>
   <div class="demo-box">
     <strong>Local Test Client Account</strong><br>
     Email: <code>demo@trustedfundsltd.com</code><br>
-    Password: <code>Demo@2026!</code><br>
+    Password: <code>Trusted@2026!</code><br>
     <a href="/admin/login" style="text-decoration:underline; font-weight:600; display:inline-block; margin-top:6px;">Switch to Admin Console &rarr;</a>
   </div>
 <?php endif; ?>
