@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `referral_id` INT UNSIGNED NULL,
   `balance` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
   `interest_balance` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  `referral_balance` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
   `total_invest` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
   `total_deposit` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
   `total_interest_balance` DECIMAL(14,2) NOT NULL DEFAULT 0.00,

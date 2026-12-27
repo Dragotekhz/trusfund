@@ -1,16 +1,16 @@
 <div class="grid-2" style="align-items:start; margin-bottom:24px;">
   <div class="card">
     <h3 style="margin-bottom:6px;">Request a Payout</h3>
-    <p class="text-muted" style="font-size:13.5px; margin:0 0 18px;">Withdraw available Yield or Deposit Wallet balances to your preferred crypto wallet or bank rail.</p>
+    <p class="text-muted" style="font-size:13.5px; margin:0 0 18px;">Withdrawals are permitted strictly from your <strong>Main Balance</strong> or <strong>Referral Balance</strong> via USDT, Bitcoin, or Ethereum.</p>
 
     <form action="/dashboard/withdraw" method="post">
       <?= csrf_field() ?>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Source Wallet</label>
-          <select name="wallet_type" class="form-control">
-            <option value="yield">Yield Wallet (<?= money($user['interest_balance']) ?>)</option>
-            <option value="deposit">Deposit Wallet (<?= money($user['balance']) ?>)</option>
+          <label class="form-label">Source Balance (Withdrawable Only)</label>
+          <select name="wallet_type" class="form-control" required>
+            <option value="main">Main Balance (<?= money($user['interest_balance']) ?>)</option>
+            <option value="referral">Referral Balance (<?= money($user['referral_balance'] ?? 0) ?>)</option>
           </select>
         </div>
         <div class="form-group">

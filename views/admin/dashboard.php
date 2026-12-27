@@ -82,3 +82,30 @@
     </div>
   </div>
 </div>
+
+<div class="card" style="margin-top:24px;">
+  <div class="panel-header">
+    <h3>Recent Company Activities</h3>
+    <a href="/admin/transactions" class="btn btn-outline btn-sm">View Full Ledger</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Receipt</th><th>Client</th><th>Activity</th><th>Balance Type</th><th>Amount</th><th>When</th><th></th></tr></thead>
+      <tbody>
+        <?php if (empty($recentActivities)): ?>
+          <tr><td colspan="7" class="text-center text-muted">No activities logged yet.</td></tr>
+        <?php else: foreach ($recentActivities as $act): ?>
+          <tr>
+            <td class="mono" style="font-size:12px;"><?= e(receipt_no($act['id'])) ?></td>
+            <td><a href="/admin/users/<?= (int) $act['user_id'] ?>" class="text-accent"><strong>@<?= e($act['username']) ?></strong></a></td>
+            <td><?= e($act['remarks']) ?></td>
+            <td><span class="badge badge-neutral"><?= e(ucfirst($act['balance_type'])) ?></span></td>
+            <td class="mono <?= $act['trx_type'] === '+' ? 'text-accent' : 'text-danger' ?>"><strong><?= e($act['trx_type']) ?><?= money($act['amount']) ?></strong></td>
+            <td class="text-muted"><?= e(time_ago($act['created_at'])) ?></td>
+            <td><a href="/admin/receipt/<?= (int) $act['id'] ?>" class="btn btn-outline btn-sm">Receipt</a></td>
+          </tr>
+        <?php endforeach; endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -396,19 +396,19 @@ function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $c
         $percent = (float) $lvl['percent'];
         $bonus = round(($baseAmount * $percent) / 100, 2);
         if ($bonus > 0) {
-            $newBalance = round((float) $upline['interest_balance'] + $bonus, 2);
+            $newRefBal = round((float) ($upline['referral_balance'] ?? 0) + $bonus, 2);
             $newTotalEarn = round((float) $upline['total_interest_balance'] + $bonus, 2);
             Database::query(
-                'UPDATE users SET interest_balance = ?, total_interest_balance = ?, updated_at = ? WHERE id = ?',
-                [$newBalance, $newTotalEarn, date('Y-m-d H:i:s'), $upline['id']]
+                'UPDATE users SET referral_balance = ?, total_interest_balance = ?, updated_at = ? WHERE id = ?',
+                [$newRefBal, $newTotalEarn, date('Y-m-d H:i:s'), $upline['id']]
             );
             $trx = record_transaction(
                 (int) $upline['id'],
                 $bonus,
                 0,
-                $newBalance,
+                $newRefBal,
                 '+',
-                'yield',
+                'referral',
                 sprintf('Level %d referral bonus (%s%%) from %s', (int) $lvl['level'], $percent, $current['username'])
             );
             Database::query(
@@ -419,13 +419,29 @@ function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $c
                     (int) $upline['id'],
                     (int) $lvl['level'],
                     $bonus,
-                    $newBalance,
+                    $newRefBal,
                     $trx,
                     $commissionType,
                     sprintf('L%d commission from %s', (int) $lvl['level'], $current['username']),
                     date('Y-m-d H:i:s'),
                 ]
             );
+            if (class_exists('\App\Mailer')) {
+                \App\Mailer::send(
+                    (int) $upline['id'],
+                    $upline['email'],
+                    $upline['firstname'],
+                    'Referral Commission Credited — ' . $trx,
+                    'You earned a new partner commission!',
+                    sprintf('A Level %d referral commission (%s%%) from @%s has been credited to your Referral Balance.', (int) $lvl['level'], $percent, $current['username']),
+                    [
+                        'Transaction ID' => $trx,
+                        'Commission Amount' => money($bonus),
+                        'Referral Balance' => money($newRefBal),
+                        'Status' => 'Credited',
+                    ]
+                );
+            }
         }
         $uplineId = (int) ($upline['referral_id'] ?? 0);
     }
@@ -474,9 +490,26 @@ function process_due_yields(?int $onlyUserId = null): int
                 0,
                 $newInterest,
                 '+',
-                'yield',
+                'main',
                 sprintf('Cycle %d yield payout from %s', $newCycles, $inv['plan_name'])
             );
+
+            if (class_exists('\App\Mailer')) {
+                \App\Mailer::send(
+                    (int) $user['id'],
+                    $user['email'],
+                    $user['firstname'],
+                    'Daily ROI Credited — ' . $inv['plan_name'],
+                    'Your scheduled investment return has been credited.',
+                    sprintf('Cycle %d return from %s has been added to your Main Balance.', $newCycles, $inv['plan_name']),
+                    [
+                        'Strategy' => $inv['plan_name'],
+                        'Return Credited' => money($yieldAmount),
+                        'Main Balance' => money($newInterest),
+                        'Cycle' => $newCycles . ' / ' . ($isLifetime ? '∞' : $maturity),
+                    ]
+                );
+            }
 
             if ($completed && (int) $inv['capital_back'] === 1) {
                 $capital = round((float) $inv['amount'], 2);

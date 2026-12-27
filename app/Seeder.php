@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS users (
     referral_id INTEGER DEFAULT NULL,
     balance REAL NOT NULL DEFAULT 0.00,
     interest_balance REAL NOT NULL DEFAULT 0.00,
+    referral_balance REAL NOT NULL DEFAULT 0.00,
     total_invest REAL NOT NULL DEFAULT 0.00,
     total_deposit REAL NOT NULL DEFAULT 0.00,
     total_interest_balance REAL NOT NULL DEFAULT 0.00,
@@ -345,7 +346,7 @@ SQL;
             'trustedfundsltd.com',
             'Institutional Crypto & Multi-Asset Trading Infrastructure',
             'support@trustedfundsltd.com',
-            '+44 20 7946 0821',
+            '+1 (938) 321-7599',
             '30 St Mary Axe, Bishopsgate, London EC3A 8EP, United Kingdom',
             'USD',
             '$',
@@ -380,11 +381,11 @@ SQL;
         // Demo users
         $userPass = $sharedPass;
         $pdo->prepare(
-            'INSERT INTO users (firstname, lastname, username, email, phone, country, balance, interest_balance, total_invest, total_deposit, total_interest_balance, identity_verify, address_verify, status, wallet_trc20, password, last_login, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)'
+            'INSERT INTO users (firstname, lastname, username, email, phone, country, balance, interest_balance, referral_balance, total_invest, total_deposit, total_interest_balance, identity_verify, address_verify, status, wallet_trc20, password, last_login, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)'
         )->execute([
-            'Elena', 'Mercer', 'elena_m', 'demo@trustedfundsltd.com', '+44 7700 900142', 'United Kingdom',
-            4250.00, 1680.50, 12500.00, 16750.00, 3420.50, 2, 2, 'TNa8xDemoWalletTRC20Placeholder99', $userPass,
+            'Elena', 'Mercer', 'elena_m', 'demo@trustedfundsltd.com', '+1 (938) 321-7599', 'United States',
+            4250.00, 1680.50, 350.00, 12500.00, 16750.00, 3420.50, 2, 2, 'TNa8xDemoWalletTRC20Placeholder99', $userPass,
             $now, date('Y-m-d H:i:s', strtotime('-45 days')), $now,
         ]);
         $demoUserId = (int) $pdo->lastInsertId();
@@ -409,12 +410,13 @@ SQL;
         ]);
         $amaraId = (int) $pdo->lastInsertId();
 
-        // Trading / Allocation Plans (overhauled from Matrix's manage_plans)
+        // Investment Plans
         $plans = [
-            ['Starter Access', 'Entry Tier', 'Spot Crypto', 'Diversified exposure to BTC, ETH, and blue-chip stablecoin liquidity pools with daily settlement tracking.', 250, 2499, 1.15, 'Daily', 24, 20, 1, 0, 0],
-            ['Core Momentum', 'Most Popular', 'Multi-Asset', 'Algorithmic momentum allocation spanning major crypto pairs, FX majors, and liquid commodity ETFs.', 2500, 14999, 1.65, 'Daily', 24, 25, 1, 0, 1],
-            ['Institutional Pro', 'High Conviction', 'Arbitrage & Perps', 'Cross-venue crypto basis capture and market-neutral delta hedging engineered for consistent cash flow.', 15000, 74999, 2.20, 'Daily', 24, 30, 1, 0, 0],
-            ['Apex Vault', 'Private Desk', 'Dedicated Mandate', 'Bespoke multi-asset desk mandate with dedicated relationship coverage, custom reporting, and priority liquidity.', 75000, 500000, 2.85, 'Daily', 24, 40, 1, 0, 0],
+            ['Beginner Plan', 'Entry Tier', '12 Days Reading', 'Structured entry allocation designed for new investors seeking steady daily returns over a 12-day cycle.', 100, 600, 2.50, 'Daily', 24, 12, 1, 0, 0],
+            ['Agriculture Plan', 'Growth', '28 Days Reading', 'Agri-commodity and sustainable supply-chain allocation delivering 2.7% daily ROI over 28 days.', 1000, 6000, 2.70, 'Daily', 24, 28, 1, 0, 1],
+            ['Real Estate Plan', 'Most Popular', '30 Days Reading', 'Commercial & residential property-backed yield mandate targeting 8.6% daily ROI across 30 days.', 15000, 60000, 8.60, 'Daily', 24, 30, 1, 0, 1],
+            ['Gold Plan', 'Precious Metals', '31 Days Reading', 'Physical bullion and precious metals liquidity mandate delivering 10.5% daily ROI over 31 days.', 20000, 80000, 10.50, 'Daily', 24, 31, 1, 0, 0],
+            ['Savings Plan', 'Yearly / 90D', '90 Days / Yearly', 'High-conviction long-term treasury savings mandate engineered for 15.5% daily ROI over 90 days.', 50000, 100000, 15.50, 'Daily', 24, 90, 1, 0, 0],
         ];
         $stmtPlan = $pdo->prepare(
             'INSERT INTO plans (name, badge, strategy_tag, description, minimum_amount, maximum_amount, profit_rate, interval_label, interval_hours, maturity, is_capital_back, is_lifetime, featured, status, created_at)
@@ -424,13 +426,11 @@ SQL;
             $stmtPlan->execute([...$p, $now]);
         }
 
-        // Gateways (local test placeholder addresses clearly labeled)
+        // Gateways (USDT, Bitcoin, Ethereum)
         $gateways = [
             ['USDT (TRC20)', 'usdt-trc20', 'USDT', 'TRON (TRC20)', 'TXDemoTrustedFundsTRC20TestAddr0001', 50, 250000, 0, 0, 'Send only USDT on the TRON (TRC20) network. Paste your transaction hash below after broadcasting.'],
-            ['USDT (ERC20)', 'usdt-erc20', 'USDT', 'Ethereum (ERC20)', '0xDemoTrustedFundsERC20TestAddr0000000002', 100, 250000, 0, 0, 'Send only USDT on the Ethereum (ERC20) network. Confirmations typically complete within 5 minutes.'],
-            ['Bitcoin (BTC)', 'btc', 'BTC', 'Bitcoin Mainnet', 'bc1qdemotrustedfundsltdtestaddress000003', 100, 500000, 0, 0, 'Send exact USD equivalent in BTC. Deposits are credited after 2 network confirmations.'],
-            ['Ethereum (ETH)', 'eth', 'ETH', 'Ethereum Mainnet', '0xDemoTrustedFundsETHTestAddr000000000004', 100, 500000, 0, 0, 'Native ETH transfers only. Avoid sending unsupported tokens to this address.'],
-            ['Bank Wire (USD/EUR)', 'wire', 'USD', 'SWIFT / SEPA', 'TrustedFundsLtd Client Settlement — Request invoice ref via Support', 1000, 500000, 15, 0, 'Include your account username in the wire reference line for fastest reconciliation.'],
+            ['Bitcoin (BTC)', 'btc', 'BTC', 'Bitcoin Mainnet', 'bc1qdemotrustedfundsltdtestaddress000003', 50, 500000, 0, 0, 'Send exact USD equivalent in BTC. Deposits are credited after 2 network confirmations.'],
+            ['Ethereum (ETH)', 'eth', 'ETH', 'Ethereum Mainnet', '0xDemoTrustedFundsETHTestAddr000000000004', 50, 500000, 0, 0, 'Native ETH or USDT (ERC20) transfers. Avoid sending unsupported tokens to this address.'],
         ];
         $stmtGw = $pdo->prepare(
             'INSERT INTO gateways (name, code, currency, network, wallet_address, min_amount, max_amount, fixed_charge, percent_charge, instructions, status)
@@ -440,12 +440,11 @@ SQL;
             $stmtGw->execute($gw);
         }
 
-        // Payout methods
+        // Payout methods (USDT, Bitcoin, Ethereum)
         $methods = [
             ['USDT (TRC20)', 'TRON (TRC20)', 25, 100000, 2.00, 1.00, 'Within 1–6 hours'],
             ['Bitcoin (BTC)', 'Bitcoin Mainnet', 50, 250000, 3.00, 1.00, 'Within 2–12 hours'],
             ['Ethereum (ETH)', 'Ethereum Mainnet', 50, 250000, 4.00, 1.00, 'Within 2–12 hours'],
-            ['Bank Wire Transfer', 'SWIFT / SEPA', 250, 250000, 15.00, 0.50, '1–3 business days'],
         ];
         $stmtPm = $pdo->prepare(
             'INSERT INTO payout_methods (name, network, min_amount, max_amount, fixed_charge, percent_charge, processing_time, status)

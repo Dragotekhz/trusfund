@@ -87,8 +87,9 @@
           <div class="form-group">
             <label class="form-label">Wallet</label>
             <select name="wallet_type" class="form-control">
-              <option value="deposit">Deposit Wallet</option>
-              <option value="yield">Yield Wallet</option>
+              <option value="deposit">Wallet Balance</option>
+              <option value="main">Main Balance</option>
+              <option value="referral">Referral Balance</option>
             </select>
           </div>
           <div class="form-group">

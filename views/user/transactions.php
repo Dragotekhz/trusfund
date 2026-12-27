@@ -3,8 +3,9 @@
     <h3 style="color:#fff;">Transaction Ledger &amp; Receipts</h3>
     <div class="pill-tabs" style="margin:0;">
       <a href="/dashboard/transactions" class="pill-tab <?= $filter === '' ? 'active' : '' ?>">All</a>
-      <a href="/dashboard/transactions?type=deposit" class="pill-tab <?= $filter === 'deposit' ? 'active' : '' ?>">Deposit Wallet</a>
-      <a href="/dashboard/transactions?type=yield" class="pill-tab <?= $filter === 'yield' ? 'active' : '' ?>">Yield Wallet</a>
+      <a href="/dashboard/transactions?type=deposit" class="pill-tab <?= $filter === 'deposit' ? 'active' : '' ?>">Wallet Balance</a>
+      <a href="/dashboard/transactions?type=main" class="pill-tab <?= $filter === 'main' ? 'active' : '' ?>">Main Balance</a>
+      <a href="/dashboard/transactions?type=referral" class="pill-tab <?= $filter === 'referral' ? 'active' : '' ?>">Referral Balance</a>
     </div>
   </div>
   <div class="table-wrap">

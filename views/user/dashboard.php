@@ -1,5 +1,6 @@
 <?php
-$netWorth = (float) $user['balance'] + (float) $user['interest_balance'] + (float) $activeCapital;
+$refBal = (float) ($user['referral_balance'] ?? 0);
+$netWorth = (float) $user['balance'] + (float) $user['interest_balance'] + $refBal + (float) $activeCapital;
 $bannerActive = (int) setting('banner_active', 1) === 1;
 $bannerTitle = (string) setting('banner_title', 'Notification');
 $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd Command Center. All settlement desks are operational.');
@@ -35,16 +36,16 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
       <strong class="mono"><?= money($user['balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Yield Balance</span>
+      <span>Main Balance</span>
       <strong class="mono"><?= money($user['interest_balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Active Capital</span>
-      <strong class="mono"><?= money($activeCapital) ?></strong>
+      <span>Referral Balance</span>
+      <strong class="mono"><?= money($refBal) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Total Earned</span>
-      <strong class="mono"><?= money($user['total_interest_balance']) ?></strong>
+      <span>Running Active Investment</span>
+      <strong class="mono"><?= money($activeCapital) ?></strong>
     </div>
   </div>
 </div>

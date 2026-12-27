@@ -112,6 +112,13 @@ if ($method === 'GET' && $path === '/contact') {
     exit;
 }
 
+if ($method === 'GET' && $path === '/company-pdf') {
+    $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
+    $gateways = Database::fetchAll('SELECT * FROM gateways WHERE status = 1 ORDER BY id ASC');
+    view('shared/company-pdf', ['plans' => $plans, 'gateways' => $gateways], null);
+    exit;
+}
+
 if ($method === 'GET' && $path === '/blog') {
     $posts = Database::fetchAll('SELECT * FROM blogs WHERE status = 1 ORDER BY id DESC');
     view('public/blog', ['title' => 'Market Insights & Blog', 'posts' => $posts], 'layouts/public');
@@ -443,7 +450,11 @@ if ($method === 'POST' && $path === '/dashboard/plans/allocate') {
     $user = require_user();
     $planId = (int) ($_POST['plan_id'] ?? 0);
     $amount = round((float) ($_POST['amount'] ?? 0), 2);
-    $wallet = ($_POST['wallet_type'] ?? 'deposit') === 'yield' ? 'yield' : 'deposit';
+    $wallet = match ($_POST['wallet_type'] ?? 'deposit') {
+        'main', 'yield' => 'main',
+        'referral' => 'referral',
+        default => 'deposit',
+    };
 
     $plan = Database::fetch('SELECT * FROM plans WHERE id = ? AND status = 1', [$planId]);
     if (!$plan) {
@@ -455,7 +466,11 @@ if ($method === 'POST' && $path === '/dashboard/plans/allocate') {
         redirect('/dashboard/plans');
     }
 
-    $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
+    $col = match ($wallet) {
+        'main' => 'interest_balance',
+        'referral' => 'referral_balance',
+        default => 'balance',
+    };
     $available = (float) $user[$col];
     if ($amount > $available) {
         flash('error', sprintf('Insufficient balance in your %s wallet (%s available).', ucfirst($wallet), money($available)));
@@ -597,7 +612,12 @@ if ($method === 'POST' && $path === '/dashboard/withdraw') {
         redirect('/dashboard/withdraw');
     }
     $methodId = (int) ($_POST['method_id'] ?? 0);
-    $wallet = ($_POST['wallet_type'] ?? 'yield') === 'deposit' ? 'deposit' : 'yield';
+    $rawWallet = $_POST['wallet_type'] ?? 'main';
+    if (!in_array($rawWallet, ['main', 'referral'], true)) {
+        flash('error', 'Withdrawals are only permitted from your Main Balance or Referral Balance.');
+        redirect('/dashboard/withdraw');
+    }
+    $wallet = $rawWallet;
     $amount = round((float) ($_POST['amount'] ?? 0), 2);
     $dest = trim((string) ($_POST['destination'] ?? ''));
 
@@ -607,9 +627,9 @@ if ($method === 'POST' && $path === '/dashboard/withdraw') {
         redirect('/dashboard/withdraw');
     }
 
-    $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
-    if ($amount > (float) $user[$col]) {
-        flash('error', 'Insufficient balance in the selected wallet.');
+    $col = $wallet === 'referral' ? 'referral_balance' : 'interest_balance';
+    if ($amount > (float) ($user[$col] ?? 0)) {
+        flash('error', 'Insufficient balance in the selected withdrawable balance.');
         redirect('/dashboard/withdraw');
     }
 
@@ -698,6 +718,20 @@ if ($method === 'POST' && $path === '/dashboard/transfer') {
         );
         record_transaction($user['id'], $amount, $fee, $senderNew, '-', 'deposit', 'Sent internal transfer to @' . $recipient['username'], $trx);
         record_transaction($recipient['id'], $amount, 0, $recNew, '+', 'deposit', 'Received internal transfer from @' . $user['username'], $trx);
+        Mailer::send(
+            (int) $user['id'], $user['email'], $user['firstname'],
+            'Internal Transfer Sent — ' . $trx,
+            'Your peer transfer has been completed.',
+            'Funds were transferred from your Wallet Balance to @' . $recipient['username'] . '.',
+            ['Transaction ID' => $trx, 'Amount' => money($amount), 'Fee' => money($fee), 'Status' => 'Completed']
+        );
+        Mailer::send(
+            (int) $recipient['id'], $recipient['email'], $recipient['firstname'],
+            'Internal Transfer Received — ' . $trx,
+            'You received an internal transfer.',
+            '@' . $user['username'] . ' sent funds to your Wallet Balance.',
+            ['Transaction ID' => $trx, 'Amount' => money($amount), 'New Wallet Balance' => money($recNew)]
+        );
     });
 
     flash('success', sprintf('Transferred %s to @%s.', money($amount), $recipient['username']));
@@ -706,7 +740,7 @@ if ($method === 'POST' && $path === '/dashboard/transfer') {
 
 if ($method === 'GET' && $path === '/dashboard/transactions') {
     $user = require_user();
-    $filter = in_array($_GET['type'] ?? '', ['deposit', 'yield'], true) ? $_GET['type'] : '';
+    $filter = in_array($_GET['type'] ?? '', ['deposit', 'main', 'referral', 'yield'], true) ? $_GET['type'] : '';
     if ($filter !== '') {
         $transactions = Database::fetchAll('SELECT * FROM transactions WHERE user_id = ? AND balance_type = ? ORDER BY id DESC', [$user['id'], $filter]);
     } else {
@@ -803,6 +837,13 @@ if ($method === 'POST' && $path === '/dashboard/kyc') {
     );
     $col = $type === 'address' ? 'address_verify' : 'identity_verify';
     Database::query("UPDATE users SET {$col} = 1, updated_at = ? WHERE id = ?", [$now, $user['id']]);
+    Mailer::send(
+        (int) $user['id'], $user['email'], $user['firstname'],
+        'KYC Verification Submitted',
+        'We received your verification documents.',
+        'Your compliance submission is currently under review by our verification desk.',
+        ['Verification Type' => ucfirst($type), 'Document' => $docType, 'Status' => 'Under Review']
+    );
     flash('success', 'Verification submitted for compliance review.');
     redirect('/dashboard/kyc');
 }
@@ -834,6 +875,13 @@ if ($method === 'POST' && $path === '/dashboard/support') {
     Database::query(
         'INSERT INTO ticket_messages (ticket_id, sender_type, sender_name, message, created_at) VALUES (?, ?, ?, ?, ?)',
         [$tid, 'user', $user['firstname'] . ' ' . $user['lastname'], $message, $now]
+    );
+    Mailer::send(
+        (int) $user['id'], $user['email'], $user['firstname'],
+        'Support Ticket Opened — ' . $code,
+        'Our support desk has received your inquiry.',
+        'We have logged your support ticket and will respond shortly.',
+        ['Ticket Code' => $code, 'Subject' => $subject, 'Priority' => $priority]
     );
     flash('success', 'Support ticket ' . $code . ' created.');
     redirect('/dashboard/support/' . $tid);
@@ -1000,7 +1048,10 @@ if ($method === 'GET' && $path === '/admin') {
     $pendingPayouts = Database::fetchAll(
         'SELECT p.*, u.username, m.name AS method_name FROM payout_logs p JOIN users u ON u.id = p.user_id JOIN payout_methods m ON m.id = p.method_id WHERE p.status = 1 ORDER BY p.id DESC LIMIT 6'
     );
-    view('admin/dashboard', ['title' => 'Admin Overview', 'stats' => $stats, 'pendingDeposits' => $pendingDeposits, 'pendingPayouts' => $pendingPayouts], 'layouts/admin');
+    $recentActivities = Database::fetchAll(
+        'SELECT t.*, u.username FROM transactions t JOIN users u ON u.id = t.user_id ORDER BY t.id DESC LIMIT 12'
+    );
+    view('admin/dashboard', ['title' => 'Admin Overview', 'stats' => $stats, 'pendingDeposits' => $pendingDeposits, 'pendingPayouts' => $pendingPayouts, 'recentActivities' => $recentActivities], 'layouts/admin');
     exit;
 }
 
@@ -1091,10 +1142,18 @@ if ($method === 'POST' && ($m = $match('/admin/users/{id}/balance', $path))) {
     require_admin();
     $user = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
     $amount = round((float) ($_POST['amount'] ?? 0), 2);
-    $wallet = ($_POST['wallet_type'] ?? 'deposit') === 'yield' ? 'yield' : 'deposit';
+    $wallet = match ($_POST['wallet_type'] ?? 'deposit') {
+        'main', 'yield' => 'main',
+        'referral' => 'referral',
+        default => 'deposit',
+    };
     $dir = ($_POST['direction'] ?? 'credit') === 'debit' ? 'debit' : 'credit';
     if ($user && $amount > 0) {
-        $col = $wallet === 'yield' ? 'interest_balance' : 'balance';
+        $col = match ($wallet) {
+            'main' => 'interest_balance',
+            'referral' => 'referral_balance',
+            default => 'balance',
+        };
         $newBal = $dir === 'credit'
             ? round((float) $user[$col] + $amount, 2)
             : round(max(0, (float) $user[$col] - $amount), 2);
@@ -1194,7 +1253,11 @@ if ($method === 'POST' && ($m = $match('/admin/payouts/{id}/action', $path))) {
                     ['Transaction ID' => $payout['trx_id'], 'Amount' => money($payout['amount']), 'Net Payout' => money($payout['net_amount']), 'Transaction Status' => 'Approved']
                 );
             } else {
-                $col = $payout['wallet_type'] === 'deposit' ? 'balance' : 'interest_balance';
+                $col = match ($payout['wallet_type']) {
+                    'referral' => 'referral_balance',
+                    'deposit' => 'balance',
+                    default => 'interest_balance',
+                };
                 $refunded = round((float) $user[$col] + (float) $payout['amount'], 2);
                 Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$refunded, $now, $user['id']]);
                 Database::query('UPDATE payout_logs SET status = 3, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Rejected and refunded', $now, $payout['id']]);
@@ -1287,6 +1350,16 @@ if ($method === 'POST' && ($m = $match('/admin/kyc/{id}/action', $path))) {
         Database::query('UPDATE kycs SET status = ?, feedback = ?, updated_at = ? WHERE id = ?', [$next, $feedback, $now, $kyc['id']]);
         $col = $kyc['kyc_type'] === 'address' ? 'address_verify' : 'identity_verify';
         Database::query("UPDATE users SET {$col} = ?, updated_at = ? WHERE id = ?", [$next, $now, $kyc['user_id']]);
+        $kUser = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $kyc['user_id']]);
+        if ($kUser) {
+            Mailer::send(
+                (int) $kUser['id'], $kUser['email'], $kUser['firstname'],
+                'KYC Verification ' . ($action === 'approve' ? 'Approved' : 'Rejected'),
+                "It's nice reaching you again.",
+                $action === 'approve' ? 'Your KYC verification has been approved.' : 'Your KYC submission was rejected. Please re-submit clear documents.',
+                ['Verification Type' => ucfirst($kyc['kyc_type']), 'Document' => $kyc['document_type'], 'Status' => $action === 'approve' ? 'Verified' : 'Rejected']
+            );
+        }
         flash('success', 'KYC submission ' . ($action === 'approve' ? 'approved.' : 'rejected.'));
     }
     redirect('/admin/kyc');
@@ -1318,6 +1391,16 @@ if ($method === 'POST' && ($m = $match('/admin/tickets/{id}/reply', $path))) {
         $now = date('Y-m-d H:i:s');
         Database::query('INSERT INTO ticket_messages (ticket_id, sender_type, sender_name, message, created_at) VALUES (?, ?, ?, ?, ?)', [$ticket['id'], 'admin', $admin['name'], $message, $now]);
         Database::query('UPDATE tickets SET status = ?, last_reply = ? WHERE id = ?', [$close ? 3 : 1, $now, $ticket['id']]);
+        $tUser = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $ticket['user_id']]);
+        if ($tUser) {
+            Mailer::send(
+                (int) $tUser['id'], $tUser['email'], $tUser['firstname'],
+                'Support Ticket Reply — ' . $ticket['ticket_code'],
+                'Our support team replied to your ticket.',
+                $message,
+                ['Ticket Code' => $ticket['ticket_code'], 'Subject' => $ticket['subject'], 'Status' => $close ? 'Closed' : 'Answered']
+            );
+        }
         flash('success', $close ? 'Reply sent and ticket closed.' : 'Reply sent to client.');
     }
     redirect('/admin/tickets/' . (int) $m['id']);

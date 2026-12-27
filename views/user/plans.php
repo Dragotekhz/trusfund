@@ -2,8 +2,9 @@
   <div>
     <div class="text-muted" style="font-size:12.5px;">Available Balances</div>
     <div style="display:flex; gap:24px; flex-wrap:wrap; margin-top:4px;">
-      <span>Deposit Wallet: <strong class="mono"><?= money($user['balance']) ?></strong></span>
-      <span>Yield Wallet: <strong class="mono text-accent"><?= money($user['interest_balance']) ?></strong></span>
+      <span>Wallet Balance: <strong class="mono"><?= money($user['balance']) ?></strong></span>
+      <span>Main Balance: <strong class="mono text-accent"><?= money($user['interest_balance']) ?></strong></span>
+      <span>Referral Balance: <strong class="mono"><?= money($user['referral_balance'] ?? 0) ?></strong></span>
     </div>
   </div>
   <a href="/dashboard/deposit" class="btn btn-primary btn-sm">+ Add Funds</a>
@@ -38,8 +39,9 @@
           <div class="form-group" style="margin-bottom:10px;">
             <label class="form-label" style="font-size:12px;">Funding Wallet</label>
             <select name="wallet_type" class="form-control" style="padding:8px 10px; font-size:13px;">
-              <option value="deposit">Deposit Wallet (<?= money($user['balance']) ?>)</option>
-              <option value="yield">Yield Wallet (<?= money($user['interest_balance']) ?>)</option>
+              <option value="deposit">Wallet Balance (<?= money($user['balance']) ?>)</option>
+              <option value="main">Main Balance (<?= money($user['interest_balance']) ?>)</option>
+              <option value="referral">Referral Balance (<?= money($user['referral_balance'] ?? 0) ?>)</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:12px;">

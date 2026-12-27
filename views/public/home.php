@@ -222,10 +222,10 @@
         <h2 style="font-size:2rem;">Built for Clarity Across Every Cycle</h2>
         <p class="text-muted">Every deposit, strategy allocation, yield payout, and withdrawal writes an auditable ledger record with printable receipts and branded email confirmations.</p>
         <div class="gateway-strip" style="justify-content:flex-start; margin-top:20px;">
-          <span class="gateway-pill"><img src="/assets/img/gateways/usdt.png" alt="USDT"> USDT TRC20/ERC20</span>
-          <span class="gateway-pill"><img src="/assets/img/gateways/btc.png" alt="BTC"> Bitcoin</span>
-          <span class="gateway-pill"><img src="/assets/img/gateways/eth.png" alt="ETH"> Ethereum</span>
-          <span class="gateway-pill"><img src="/assets/img/gateways/wire.jpg" alt="Wire"> Bank Wire</span>
+          <span class="gateway-pill"><img src="/assets/img/gateways/usdt.png" alt="USDT"> USDT (TRC20)</span>
+          <span class="gateway-pill"><img src="/assets/img/gateways/btc.png" alt="BTC"> Bitcoin (BTC)</span>
+          <span class="gateway-pill"><img src="/assets/img/gateways/eth.png" alt="ETH"> Ethereum (ETH)</span>
+          <a href="/company-pdf" target="_blank" class="btn btn-outline btn-sm">Company PDF &rarr;</a>
         </div>
       </div>
     </div>

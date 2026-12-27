@@ -101,6 +101,7 @@
           <li><a href="/markets">Multi-Asset Markets</a></li>
           <li><a href="/plans">Trading Strategies</a></li>
           <li><a href="/blog">Market Insights</a></li>
+          <li><a href="/company-pdf">Company PDF</a></li>
           <li><a href="/about">About &amp; Custody</a></li>
           <li><a href="/faq">Knowledge Base</a></li>
         </ul>

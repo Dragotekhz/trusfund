@@ -114,7 +114,46 @@ SQL);
         if (!in_array('two_fa_secret', $uCols, true)) {
             $pdo->exec("ALTER TABLE users ADD COLUMN two_fa_secret VARCHAR(64) DEFAULT ''");
         }
+        if (!in_array('referral_balance', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN referral_balance DECIMAL(14,2) NOT NULL DEFAULT 0.00");
+        }
         self::seedBlogsIfEmpty($pdo);
+        self::syncCompanySpecs($pdo);
+    }
+
+    private static function syncCompanySpecs(PDO $pdo): void
+    {
+        // Ensure phone number is updated to +1 (938) 321-7599
+        $pdo->prepare("UPDATE settings SET support_phone = ? WHERE id = 1 AND support_phone != ?")
+            ->execute(['+1 (938) 321-7599', '+1 (938) 321-7599']);
+
+        // Ensure the 5 requested plans exist cleanly if legacy starter plans are present
+        $hasBeginner = (int) $pdo->query("SELECT COUNT(*) FROM plans WHERE name = 'Beginner Plan'")->fetchColumn();
+        if ($hasBeginner === 0) {
+            $pdo->exec("UPDATE plans SET status = 0 WHERE name IN ('Starter Access', 'Core Momentum', 'Institutional Pro', 'Apex Vault')");
+            $now = date('Y-m-d H:i:s');
+            $plans = [
+                ['Beginner Plan', 'Entry Tier', '12 Days Reading', 'Structured entry allocation designed for new investors seeking steady daily returns over a 12-day cycle.', 100, 600, 2.50, 'Daily', 24, 12, 1, 0, 0],
+                ['Agriculture Plan', 'Growth', '28 Days Reading', 'Agri-commodity and sustainable supply-chain allocation delivering 2.7% daily ROI over 28 days.', 1000, 6000, 2.70, 'Daily', 24, 28, 1, 0, 1],
+                ['Real Estate Plan', 'Most Popular', '30 Days Reading', 'Commercial & residential property-backed yield mandate targeting 8.6% daily ROI across 30 days.', 15000, 60000, 8.60, 'Daily', 24, 30, 1, 0, 1],
+                ['Gold Plan', 'Precious Metals', '31 Days Reading', 'Physical bullion and precious metals liquidity mandate delivering 10.5% daily ROI over 31 days.', 20000, 80000, 10.50, 'Daily', 24, 31, 1, 0, 0],
+                ['Savings Plan', 'Yearly / 90D', '90 Days / Yearly', 'High-conviction long-term treasury savings mandate engineered for 15.5% daily ROI over 90 days.', 50000, 100000, 15.50, 'Daily', 24, 90, 1, 0, 0],
+            ];
+            $stmtPlan = $pdo->prepare(
+                'INSERT INTO plans (name, badge, strategy_tag, description, minimum_amount, maximum_amount, profit_rate, interval_label, interval_hours, maturity, is_capital_back, is_lifetime, featured, status, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)'
+            );
+            foreach ($plans as $p) {
+                $stmtPlan->execute([...$p, $now]);
+            }
+        }
+
+        // Keep only USDT, Bitcoin, Ethereum active as core currencies
+        $pdo->exec("UPDATE gateways SET status = 0 WHERE code IN ('usdt-erc20', 'wire')");
+        $pdo->exec("UPDATE payout_methods SET status = 0 WHERE name LIKE '%Bank Wire%'");
+
+        // Give demo user a visible referral balance if currently 0
+        $pdo->exec("UPDATE users SET referral_balance = 350.00 WHERE email = 'demo@trustedfundsltd.com' AND referral_balance = 0");
     }
 
     private static function seedBlogsIfEmpty(PDO $pdo): void
@@ -208,7 +247,11 @@ SQL);
         if (!in_array('two_fa_secret', $uCols, true)) {
             $pdo->exec("ALTER TABLE users ADD COLUMN two_fa_secret TEXT DEFAULT ''");
         }
+        if (!in_array('referral_balance', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN referral_balance REAL NOT NULL DEFAULT 0.00");
+        }
         self::seedBlogsIfEmpty($pdo);
+        self::syncCompanySpecs($pdo);
 
         $cols = $pdo->query("PRAGMA table_info(settings)")->fetchAll();
         $names = array_column($cols, 'name');
