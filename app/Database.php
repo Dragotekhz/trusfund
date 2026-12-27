@@ -38,7 +38,12 @@ final class Database
                 if (!$hasSettings) {
                     $mysqlSchema = file_get_contents(__DIR__ . '/../database/schema_mysql.sql');
                     if ($mysqlSchema !== false) {
-                        self::$pdo->exec($mysqlSchema);
+                        $stmts = array_filter(array_map('trim', preg_split('/;\s*[\r\n]+/', $mysqlSchema)));
+                        foreach ($stmts as $stmtSql) {
+                            if ($stmtSql !== '' && !str_starts_with($stmtSql, '--')) {
+                                self::$pdo->exec($stmtSql);
+                            }
+                        }
                     }
                     require_once __DIR__ . '/Seeder.php';
                     Seeder::seedData(self::$pdo);
@@ -63,6 +68,7 @@ final class Database
                 }
             }
         } catch (PDOException $e) {
+            error_log('TrustedFundsLtd DB Error: ' . $e->getMessage());
             http_response_code(500);
             echo 'Database connection error. Please check your configuration.';
             if (($config['env'] ?? 'local') === 'local') {
