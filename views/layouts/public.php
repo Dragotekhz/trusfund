@@ -45,6 +45,7 @@
       <a href="/" class="<?= active_nav('/') ?>">Home</a>
       <a href="/markets" class="<?= active_nav('/markets') ?>">Markets</a>
       <a href="/plans" class="<?= active_nav('/plans') ?>">Strategies</a>
+      <a href="/blog" class="<?= active_nav('/blog') ?>">Insights</a>
       <a href="/about" class="<?= active_nav('/about') ?>">About</a>
       <a href="/faq" class="<?= active_nav('/faq') ?>">FAQ</a>
       <a href="/contact" class="<?= active_nav('/contact') ?>">Contact</a>
@@ -99,6 +100,7 @@
         <ul class="footer-links">
           <li><a href="/markets">Multi-Asset Markets</a></li>
           <li><a href="/plans">Trading Strategies</a></li>
+          <li><a href="/blog">Market Insights</a></li>
           <li><a href="/about">About &amp; Custody</a></li>
           <li><a href="/faq">Knowledge Base</a></li>
         </ul>

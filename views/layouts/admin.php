@@ -43,7 +43,10 @@ $openTickets = (int) \App\Database::scalar('SELECT COUNT(*) FROM tickets WHERE s
     <nav class="sidebar-nav">
       <a href="/admin/plans" class="<?= active_nav('/admin/plans') ?>">Trading Plans</a>
       <a href="/admin/investments" class="<?= active_nav('/admin/investments') ?>">Active Allocations</a>
+      <a href="/admin/gateways" class="<?= active_nav('/admin/gateways') ?>">Gateways &amp; Payouts</a>
+      <a href="/admin/rankings" class="<?= active_nav('/admin/rankings') ?>">Investor Tiers</a>
       <a href="/admin/referrals" class="<?= active_nav('/admin/referrals') ?>">Referral Tiers</a>
+      <a href="/admin/transactions" class="<?= active_nav('/admin/transactions') ?>">Ledger &amp; Commissions</a>
     </nav>
 
     <div class="sidebar-label">Compliance &amp; Desk</div>
@@ -56,8 +59,10 @@ $openTickets = (int) \App\Database::scalar('SELECT COUNT(*) FROM tickets WHERE s
         <span>Support Tickets</span>
         <?php if ($openTickets > 0): ?><span class="badge badge-info"><?= $openTickets ?></span><?php endif; ?>
       </a>
+      <a href="/admin/blog" class="<?= active_nav('/admin/blog') ?>">Blog &amp; Insights</a>
       <a href="/admin/emails" class="<?= active_nav('/admin/emails') ?>">Emails &amp; Banner</a>
       <a href="/admin/messages" class="<?= active_nav('/admin/messages') ?>">Inbox &amp; Subscribers</a>
+      <a href="/admin/staff" class="<?= active_nav('/admin/staff') ?>">Admin Staff</a>
       <a href="/admin/settings" class="<?= active_nav('/admin/settings') ?>">Platform Settings</a>
     </nav>
 

@@ -11,6 +11,9 @@
     <label class="form-label">Password</label>
     <input type="password" name="password" required class="form-control" placeholder="Enter password">
   </div>
+  <div style="text-align:right; margin:-8px 0 14px; font-size:13px;">
+    <a href="/forgot-password" class="text-accent">Forgot password?</a>
+  </div>
   <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:8px;">Sign In</button>
 </form>
 

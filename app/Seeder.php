@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS users (
     wallet_trc20 TEXT DEFAULT '',
     wallet_btc TEXT DEFAULT '',
     wallet_eth TEXT DEFAULT '',
+    two_fa INTEGER NOT NULL DEFAULT 0,
+    two_fa_secret TEXT DEFAULT '',
     password TEXT NOT NULL,
     last_login TEXT,
     created_at TEXT,
@@ -304,6 +306,25 @@ CREATE TABLE IF NOT EXISTS faqs (
     question TEXT NOT NULL,
     answer TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS blogs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Market Insights',
+    image TEXT DEFAULT '/assets/img/how-it-works.jpg',
+    excerpt TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    token TEXT NOT NULL,
+    created_at TEXT
 );
 SQL;
 

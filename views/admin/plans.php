@@ -34,15 +34,24 @@
     </div>
     <div class="form-row">
       <div class="form-group">
+        <label class="form-label">Accrual Schedule</label>
+        <select name="interval_hours" class="form-control">
+          <option value="1">Hourly (Every 1 hour)</option>
+          <option value="24" selected>Daily (Every 24 hours)</option>
+          <option value="168">Weekly (Every 7 days)</option>
+          <option value="720">Monthly (Every 30 days)</option>
+        </select>
+      </div>
+      <div class="form-group">
         <label class="form-label">Badge (Optional)</label>
         <input type="text" name="badge" class="form-control" placeholder="Featured">
       </div>
-      <div class="form-group">
-        <label class="form-label">Options</label>
-        <div style="display:flex; gap:18px; padding-top:10px; font-size:13.5px;">
-          <label><input type="checkbox" name="is_capital_back" value="1" checked> Principal back</label>
-          <label><input type="checkbox" name="featured" value="1"> Featured</label>
-        </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Options</label>
+      <div style="display:flex; gap:18px; padding-top:4px; font-size:13.5px;">
+        <label><input type="checkbox" name="is_capital_back" value="1" checked> Principal back</label>
+        <label><input type="checkbox" name="featured" value="1"> Featured</label>
       </div>
     </div>
     <div class="form-group">

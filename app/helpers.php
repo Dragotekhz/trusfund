@@ -151,6 +151,62 @@ function tx_category_label(string $remarks): string
     return 'Account Adjustment';
 }
 
+function totp_generate_secret(int $length = 16): string
+{
+    $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $secret = '';
+    for ($i = 0; $i < $length; $i++) {
+        $secret .= $chars[random_int(0, 31)];
+    }
+    return $secret;
+}
+
+function totp_base32_decode(string $secret): string
+{
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $secret = strtoupper(preg_replace('/[^A-Z2-7]/', '', $secret));
+    $bits = '';
+    for ($i = 0; $i < strlen($secret); $i++) {
+        $val = strpos($alphabet, $secret[$i]);
+        if ($val === false) continue;
+        $bits .= str_pad(decbin($val), 5, '0', STR_PAD_LEFT);
+    }
+    $bytes = '';
+    foreach (str_split($bits, 8) as $chunk) {
+        if (strlen($chunk) === 8) {
+            $bytes .= chr(bindec($chunk));
+        }
+    }
+    return $bytes;
+}
+
+function totp_code(string $secret, ?int $timeSlice = null): string
+{
+    $slice = $timeSlice ?? (int) floor(time() / 30);
+    $key = totp_base32_decode($secret);
+    $time = pack('N*', 0) . pack('N*', $slice);
+    $hm = hash_hmac('sha1', $time, $key, true);
+    $offset = ord(substr($hm, -1)) & 0x0F;
+    $part = substr($hm, $offset, 4);
+    $val = unpack('N', $part)[1] & 0x7FFFFFFF;
+    return str_pad((string) ($val % 1000000), 6, '0', STR_PAD_LEFT);
+}
+
+function totp_verify(string $secret, string $code, int $window = 1): bool
+{
+    $clean = preg_replace('/\s+/', '', $code);
+    if (!preg_match('/^\d{6}$/', $clean)) {
+        return false;
+    }
+    $slice = (int) floor(time() / 30);
+    for ($i = -$window; $i <= $window; $i++) {
+        if (hash_equals(totp_code($secret, $slice + $i), $clean)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function current_user(): ?array
 {
     if (empty($_SESSION['user_id'])) {

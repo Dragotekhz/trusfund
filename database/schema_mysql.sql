@@ -74,6 +74,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `wallet_trc20` VARCHAR(150) DEFAULT '',
   `wallet_btc` VARCHAR(150) DEFAULT '',
   `wallet_eth` VARCHAR(150) DEFAULT '',
+  `two_fa` TINYINT(1) NOT NULL DEFAULT 0,
+  `two_fa_secret` VARCHAR(64) DEFAULT '',
   `password` VARCHAR(255) NOT NULL,
   `last_login` DATETIME NULL,
   `created_at` DATETIME NULL,
@@ -300,6 +302,25 @@ CREATE TABLE IF NOT EXISTS `faqs` (
   `question` VARCHAR(255) NOT NULL,
   `answer` TEXT NOT NULL,
   `sort_order` INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `blogs` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `title` VARCHAR(220) NOT NULL,
+  `slug` VARCHAR(220) NOT NULL,
+  `category` VARCHAR(80) NOT NULL DEFAULT 'Market Insights',
+  `image` VARCHAR(255) DEFAULT '/assets/img/how-it-works.jpg',
+  `excerpt` TEXT NOT NULL,
+  `body` LONGTEXT NOT NULL,
+  `status` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `email` VARCHAR(150) NOT NULL,
+  `token` VARCHAR(120) NOT NULL,
+  `created_at` DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

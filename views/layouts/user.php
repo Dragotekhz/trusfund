@@ -48,6 +48,7 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
       <a href="/dashboard/referrals" class="<?= active_nav('/dashboard/referrals') ?>"><span class="nav-label"><img src="/assets/img/icons/referral.png" alt="" class="nav-icon-img"> Partner Referrals</span></a>
       <a href="/dashboard/rankings" class="<?= active_nav('/dashboard/rankings') ?>"><span class="nav-label"><img src="/assets/img/icons/handshake.png" alt="" class="nav-icon-img"> Investor Tiers</span></a>
       <a href="/dashboard/kyc" class="<?= active_nav('/dashboard/kyc') ?>"><span class="nav-label"><img src="/assets/img/icons/padlock.png" alt="" class="nav-icon-img"> Identity Verification</span></a>
+      <a href="/dashboard/security" class="<?= active_nav('/dashboard/security') ?>"><span class="nav-label"><img src="/assets/img/icons/padlock.png" alt="" class="nav-icon-img"> 2FA Security</span></a>
       <a href="/dashboard/support" class="<?= active_nav('/dashboard/support') ?>"><span class="nav-label"><img src="/assets/img/icons/support.png" alt="" class="nav-icon-img"> Support Tickets</span></a>
       <a href="/dashboard/settings" class="<?= active_nav('/dashboard/settings') ?>"><span class="nav-label"><img src="/assets/img/icons/users.png" alt="" class="nav-icon-img"> Account Settings</span></a>
     </nav>

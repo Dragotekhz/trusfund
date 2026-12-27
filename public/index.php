@@ -112,6 +112,29 @@ if ($method === 'GET' && $path === '/contact') {
     exit;
 }
 
+if ($method === 'GET' && $path === '/blog') {
+    $posts = Database::fetchAll('SELECT * FROM blogs WHERE status = 1 ORDER BY id DESC');
+    view('public/blog', ['title' => 'Market Insights & Blog', 'posts' => $posts], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && ($m = $match('/blog/{id}', $path))) {
+    $post = Database::fetch('SELECT * FROM blogs WHERE id = ? AND status = 1', [(int) $m['id']]);
+    if (!$post) {
+        flash('error', 'Article not found.');
+        redirect('/blog');
+    }
+    view('public/blog-details', ['title' => $post['title'], 'post' => $post], 'layouts/public');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/cron') {
+    $count = process_due_yields();
+    header('Content-Type: application/json');
+    echo json_encode(['ok' => true, 'settled_cycles' => $count, 'timestamp' => date('c')]);
+    exit;
+}
+
 if ($method === 'POST' && $path === '/contact') {
     verify_csrf();
     $name = trim((string) ($_POST['name'] ?? ''));
@@ -200,11 +223,92 @@ if ($method === 'POST' && $path === '/login') {
         flash('error', 'Your account is currently suspended. Please contact support.');
         redirect('/login');
     }
+    if ((int) $user['two_fa'] === 1 && !empty($user['two_fa_secret'])) {
+        $_SESSION['pending_2fa_user_id'] = (int) $user['id'];
+        redirect('/2fa-verify');
+    }
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $user['id'];
     Database::query('UPDATE users SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $user['id']]);
     flash('success', 'Welcome back, ' . $user['firstname'] . '!');
     redirect('/dashboard');
+}
+
+if ($method === 'GET' && $path === '/2fa-verify') {
+    if (empty($_SESSION['pending_2fa_user_id'])) redirect('/login');
+    view('auth/2fa', ['title' => 'Verify 2FA Code'], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/2fa-verify') {
+    verify_csrf();
+    $uid = (int) ($_SESSION['pending_2fa_user_id'] ?? 0);
+    $user = $uid > 0 ? Database::fetch('SELECT * FROM users WHERE id = ?', [$uid]) : null;
+    $code = trim((string) ($_POST['code'] ?? ''));
+    if (!$user || !totp_verify((string) $user['two_fa_secret'], $code)) {
+        flash('error', 'Invalid 6-digit authenticator code.');
+        redirect('/2fa-verify');
+    }
+    unset($_SESSION['pending_2fa_user_id']);
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int) $user['id'];
+    Database::query('UPDATE users SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $user['id']]);
+    flash('success', '2FA verified. Welcome back, ' . $user['firstname'] . '!');
+    redirect('/dashboard');
+}
+
+if ($method === 'GET' && $path === '/forgot-password') {
+    view('auth/forgot-password', ['title' => 'Forgot Password'], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/forgot-password') {
+    verify_csrf();
+    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+    $user = Database::fetch('SELECT * FROM users WHERE LOWER(email) = ?', [$email]);
+    if ($user) {
+        $token = bin2hex(random_bytes(24));
+        Database::query('INSERT INTO password_resets (email, token, created_at) VALUES (?, ?, ?)', [$email, $token, date('Y-m-d H:i:s')]);
+        $resetUrl = url('/reset-password?token=' . $token);
+        Mailer::send(
+            (int) $user['id'],
+            $user['email'],
+            $user['firstname'],
+            'Password Reset Request — TrustedFundsLtd',
+            'We received a password reset request for your account.',
+            "Click or copy the link below to choose a new password:\n{$resetUrl}",
+            ['Account Email' => $user['email'], 'Valid For' => '60 minutes']
+        );
+    }
+    flash('success', 'If that email is registered, a password reset link has been sent.');
+    redirect('/login');
+}
+
+if ($method === 'GET' && $path === '/reset-password') {
+    $token = trim((string) ($_GET['token'] ?? ''));
+    $row = $token !== '' ? Database::fetch('SELECT * FROM password_resets WHERE token = ? ORDER BY id DESC LIMIT 1', [$token]) : null;
+    if (!$row) {
+        flash('error', 'Invalid or expired password reset token.');
+        redirect('/forgot-password');
+    }
+    view('auth/reset-password', ['title' => 'Reset Password', 'token' => $token, 'email' => $row['email']], 'layouts/auth');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/reset-password') {
+    verify_csrf();
+    $token = trim((string) ($_POST['token'] ?? ''));
+    $pass = (string) ($_POST['password'] ?? '');
+    $confirm = (string) ($_POST['password_confirmation'] ?? '');
+    $row = $token !== '' ? Database::fetch('SELECT * FROM password_resets WHERE token = ? ORDER BY id DESC LIMIT 1', [$token]) : null;
+    if (!$row || strlen($pass) < 8 || $pass !== $confirm) {
+        flash('error', 'Passwords must match and be at least 8 characters.');
+        redirect('/reset-password?token=' . urlencode($token));
+    }
+    Database::query('UPDATE users SET password = ?, updated_at = ? WHERE LOWER(email) = LOWER(?)', [password_hash($pass, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $row['email']]);
+    Database::query('DELETE FROM password_resets WHERE LOWER(email) = LOWER(?)', [$row['email']]);
+    flash('success', 'Your password has been reset. You can now sign in.');
+    redirect('/login');
 }
 
 if ($method === 'GET' && $path === '/register') {
@@ -487,6 +591,11 @@ if ($method === 'GET' && $path === '/dashboard/withdraw') {
 if ($method === 'POST' && $path === '/dashboard/withdraw') {
     verify_csrf();
     $user = require_user();
+    $allowedDays = array_map('trim', explode(',', (string) setting('payout_days', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun')));
+    if (!in_array(date('D'), $allowedDays, true)) {
+        flash('error', 'Withdrawals are currently enabled on: ' . setting('payout_days'));
+        redirect('/dashboard/withdraw');
+    }
     $methodId = (int) ($_POST['method_id'] ?? 0);
     $wallet = ($_POST['wallet_type'] ?? 'yield') === 'deposit' ? 'deposit' : 'yield';
     $amount = round((float) ($_POST['amount'] ?? 0), 2);
@@ -802,6 +911,43 @@ if ($method === 'POST' && $path === '/dashboard/settings/password') {
     redirect('/dashboard/settings');
 }
 
+if ($method === 'GET' && $path === '/dashboard/security') {
+    $user = require_user();
+    if (empty($_SESSION['pending_totp_secret'])) {
+        $_SESSION['pending_totp_secret'] = totp_generate_secret();
+    }
+    view('user/security', ['title' => '2FA Security', 'user' => $user, 'pendingSecret' => $_SESSION['pending_totp_secret']], 'layouts/user');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/dashboard/security/enable') {
+    verify_csrf();
+    $user = require_user();
+    $secret = (string) ($_SESSION['pending_totp_secret'] ?? '');
+    $code = trim((string) ($_POST['code'] ?? ''));
+    if ($secret === '' || !totp_verify($secret, $code)) {
+        flash('error', 'Invalid 6-digit authenticator code. Please try again.');
+        redirect('/dashboard/security');
+    }
+    Database::query('UPDATE users SET two_fa = 1, two_fa_secret = ?, updated_at = ? WHERE id = ?', [$secret, date('Y-m-d H:i:s'), $user['id']]);
+    unset($_SESSION['pending_totp_secret']);
+    flash('success', 'Two-Factor Authentication is now active on your account.');
+    redirect('/dashboard/security');
+}
+
+if ($method === 'POST' && $path === '/dashboard/security/disable') {
+    verify_csrf();
+    $user = require_user();
+    $code = trim((string) ($_POST['code'] ?? ''));
+    if (!totp_verify((string) $user['two_fa_secret'], $code)) {
+        flash('error', 'Invalid 6-digit code. 2FA remains enabled.');
+        redirect('/dashboard/security');
+    }
+    Database::query("UPDATE users SET two_fa = 0, two_fa_secret = '', updated_at = ? WHERE id = ?", [date('Y-m-d H:i:s'), $user['id']]);
+    flash('success', 'Two-Factor Authentication has been disabled.');
+    redirect('/dashboard/security');
+}
+
 // ---------------- ADMIN ROUTES ----------------
 
 if ($method === 'GET' && $path === '/admin/login') {
@@ -877,6 +1023,67 @@ if ($method === 'GET' && $path === '/admin/users') {
     }
     view('admin/users', ['title' => 'Clients & Balances', 'users' => $users, 'search' => $search], 'layouts/admin');
     exit;
+}
+
+if ($method === 'GET' && ($m = $match('/admin/users/{id}', $path))) {
+    require_admin();
+    $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
+    if (!$client) redirect('/admin/users');
+    $txns = Database::fetchAll('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 40', [$client['id']]);
+    view('admin/user-detail', ['title' => 'Client: @' . $client['username'], 'client' => $client, 'txns' => $txns], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/update', $path))) {
+    verify_csrf();
+    require_admin();
+    $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
+    if ($client) {
+        $now = date('Y-m-d H:i:s');
+        $newPass = (string) ($_POST['new_password'] ?? '');
+        Database::query(
+            'UPDATE users SET firstname = ?, lastname = ?, email = ?, country = ?, identity_verify = ?, updated_at = ? WHERE id = ?',
+            [
+                trim((string) ($_POST['firstname'] ?? $client['firstname'])),
+                trim((string) ($_POST['lastname'] ?? $client['lastname'])),
+                strtolower(trim((string) ($_POST['email'] ?? $client['email']))),
+                trim((string) ($_POST['country'] ?? $client['country'])),
+                (int) ($_POST['identity_verify'] ?? $client['identity_verify']),
+                $now,
+                $client['id'],
+            ]
+        );
+        if (strlen($newPass) >= 8) {
+            Database::query('UPDATE users SET password = ? WHERE id = ?', [password_hash($newPass, PASSWORD_DEFAULT), $client['id']]);
+        }
+        flash('success', 'Client profile updated.');
+    }
+    redirect('/admin/users/' . (int) $m['id']);
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/email', $path))) {
+    verify_csrf();
+    require_admin();
+    $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
+    $subject = trim((string) ($_POST['subject'] ?? ''));
+    $msg = trim((string) ($_POST['message'] ?? ''));
+    if ($client && $subject !== '' && $msg !== '') {
+        Mailer::send((int) $client['id'], $client['email'], $client['firstname'], $subject, "It's nice reaching you again.", $msg);
+        flash('success', 'Email sent/logged to ' . $client['email']);
+    }
+    redirect('/admin/users/' . (int) $m['id']);
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/impersonate', $path))) {
+    verify_csrf();
+    require_admin();
+    $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
+    if ($client) {
+        $_SESSION['user_id'] = (int) $client['id'];
+        flash('info', 'Signed in as @' . $client['username'] . ' (Admin Impersonation).');
+        redirect('/dashboard');
+    }
+    redirect('/admin/users');
 }
 
 if ($method === 'POST' && ($m = $match('/admin/users/{id}/balance', $path))) {
@@ -1016,9 +1223,11 @@ if ($method === 'GET' && $path === '/admin/plans') {
 if ($method === 'POST' && $path === '/admin/plans') {
     verify_csrf();
     require_admin();
+    $hours = max(1, (int) ($_POST['interval_hours'] ?? 24));
+    $label = match ($hours) { 1 => 'Hourly', 168 => 'Weekly', 720 => 'Monthly', default => 'Daily' };
     Database::query(
         'INSERT INTO plans (name, badge, strategy_tag, description, minimum_amount, maximum_amount, profit_rate, interval_label, interval_hours, maturity, is_capital_back, is_lifetime, featured, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 24, ?, ?, 0, ?, 1, ?)',
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 1, ?)',
         [
             trim((string) ($_POST['name'] ?? '')),
             trim((string) ($_POST['badge'] ?? '')),
@@ -1027,7 +1236,8 @@ if ($method === 'POST' && $path === '/admin/plans') {
             (float) ($_POST['minimum_amount'] ?? 100),
             (float) ($_POST['maximum_amount'] ?? 50000),
             (float) ($_POST['profit_rate'] ?? 1.0),
-            'Daily',
+            $label,
+            $hours,
             max(1, (int) ($_POST['maturity'] ?? 20)),
             isset($_POST['is_capital_back']) ? 1 : 0,
             isset($_POST['featured']) ? 1 : 0,
@@ -1212,6 +1422,175 @@ if ($method === 'GET' && ($m = $match('/admin/receipt/{id}', $path))) {
         'backUrl' => '/admin',
     ], null);
     exit;
+}
+
+if ($method === 'GET' && $path === '/admin/gateways') {
+    require_admin();
+    $gateways = Database::fetchAll('SELECT * FROM gateways ORDER BY id ASC');
+    $methods = Database::fetchAll('SELECT * FROM payout_methods ORDER BY id ASC');
+    view('admin/gateways', ['title' => 'Gateways & Payout Methods', 'gateways' => $gateways, 'methods' => $methods], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/gateways') {
+    verify_csrf();
+    require_admin();
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $code = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $name)) . '-' . random_int(10, 99);
+    Database::query(
+        'INSERT INTO gateways (name, code, currency, network, wallet_address, min_amount, max_amount, fixed_charge, percent_charge, instructions, status) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 1)',
+        [$name, $code, strtoupper(trim((string) ($_POST['currency'] ?? 'USD'))), trim((string) ($_POST['network'] ?? '')), trim((string) ($_POST['wallet_address'] ?? '')), (float) ($_POST['min_amount'] ?? 50), (float) ($_POST['max_amount'] ?? 250000), trim((string) ($_POST['instructions'] ?? ''))]
+    );
+    flash('success', 'Deposit gateway added.');
+    redirect('/admin/gateways');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/gateways/{id}/update', $path))) {
+    verify_csrf();
+    require_admin();
+    Database::query('UPDATE gateways SET wallet_address = ?, min_amount = ? WHERE id = ?', [trim((string) ($_POST['wallet_address'] ?? '')), (float) ($_POST['min_amount'] ?? 50), (int) $m['id']]);
+    flash('success', 'Deposit gateway updated.');
+    redirect('/admin/gateways');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/gateways/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $g = Database::fetch('SELECT id, status FROM gateways WHERE id = ?', [(int) $m['id']]);
+    if ($g) Database::query('UPDATE gateways SET status = ? WHERE id = ?', [(int) $g['status'] === 1 ? 0 : 1, $g['id']]);
+    redirect('/admin/gateways');
+}
+
+if ($method === 'POST' && $path === '/admin/payout-methods') {
+    verify_csrf();
+    require_admin();
+    Database::query(
+        'INSERT INTO payout_methods (name, network, min_amount, max_amount, fixed_charge, percent_charge, processing_time, status) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+        [trim((string) ($_POST['name'] ?? '')), trim((string) ($_POST['network'] ?? '')), (float) ($_POST['min_amount'] ?? 50), (float) ($_POST['max_amount'] ?? 100000), (float) ($_POST['fixed_charge'] ?? 2), (float) ($_POST['percent_charge'] ?? 1), trim((string) ($_POST['processing_time'] ?? 'Within 2-12 hours'))]
+    );
+    flash('success', 'Payout method added.');
+    redirect('/admin/gateways');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/payout-methods/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $pm = Database::fetch('SELECT id, status FROM payout_methods WHERE id = ?', [(int) $m['id']]);
+    if ($pm) Database::query('UPDATE payout_methods SET status = ? WHERE id = ?', [(int) $pm['status'] === 1 ? 0 : 1, $pm['id']]);
+    redirect('/admin/gateways');
+}
+
+if ($method === 'GET' && $path === '/admin/rankings') {
+    require_admin();
+    $rankings = Database::fetchAll('SELECT * FROM rankings ORDER BY sort_order ASC, id ASC');
+    view('admin/rankings', ['title' => 'Investor Tiers', 'rankings' => $rankings], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/rankings') {
+    verify_csrf();
+    require_admin();
+    $nextOrder = (int) (Database::scalar('SELECT COALESCE(MAX(sort_order),0) + 1 FROM rankings') ?? 1);
+    Database::query(
+        'INSERT INTO rankings (rank_name, rank_label, min_invest, min_deposit, min_earning, bonus_reward, description, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)',
+        [trim((string) ($_POST['rank_name'] ?? '')), trim((string) ($_POST['rank_label'] ?? '')), (float) ($_POST['min_invest'] ?? 0), (float) ($_POST['min_deposit'] ?? 0), (float) ($_POST['min_earning'] ?? 0), (float) ($_POST['bonus_reward'] ?? 0), trim((string) ($_POST['description'] ?? '')), $nextOrder]
+    );
+    flash('success', 'Investor tier created.');
+    redirect('/admin/rankings');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/rankings/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $r = Database::fetch('SELECT id, status FROM rankings WHERE id = ?', [(int) $m['id']]);
+    if ($r) Database::query('UPDATE rankings SET status = ? WHERE id = ?', [(int) $r['status'] === 1 ? 0 : 1, $r['id']]);
+    redirect('/admin/rankings');
+}
+
+if ($method === 'GET' && $path === '/admin/transactions') {
+    require_admin();
+    $transactions = Database::fetchAll('SELECT t.*, u.username FROM transactions t JOIN users u ON u.id = t.user_id ORDER BY t.id DESC LIMIT 100');
+    $bonuses = Database::fetchAll('SELECT b.*, fu.username AS from_username, tu.username AS to_username FROM referral_bonuses b JOIN users fu ON fu.id = b.from_user_id JOIN users tu ON tu.id = b.to_user_id ORDER BY b.id DESC LIMIT 60');
+    view('admin/transactions', ['title' => 'Global Ledger & Commissions', 'transactions' => $transactions, 'bonuses' => $bonuses], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'GET' && $path === '/admin/blog') {
+    require_admin();
+    $posts = Database::fetchAll('SELECT * FROM blogs ORDER BY id DESC');
+    view('admin/blog', ['title' => 'Blog & Insights', 'posts' => $posts], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/blog') {
+    verify_csrf();
+    require_admin();
+    $title = trim((string) ($_POST['title'] ?? ''));
+    $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $title));
+    Database::query(
+        'INSERT INTO blogs (title, slug, category, image, excerpt, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
+        [$title, $slug, trim((string) ($_POST['category'] ?? 'Market Insights')), '/assets/img/how-it-works.jpg', trim((string) ($_POST['excerpt'] ?? '')), trim((string) ($_POST['body'] ?? '')), date('Y-m-d H:i:s')]
+    );
+    flash('success', 'Article published.');
+    redirect('/admin/blog');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/blog/{id}/toggle', $path))) {
+    verify_csrf();
+    require_admin();
+    $b = Database::fetch('SELECT id, status FROM blogs WHERE id = ?', [(int) $m['id']]);
+    if ($b) Database::query('UPDATE blogs SET status = ? WHERE id = ?', [(int) $b['status'] === 1 ? 0 : 1, $b['id']]);
+    redirect('/admin/blog');
+}
+
+if ($method === 'GET' && $path === '/admin/staff') {
+    $currentAdmin = require_admin();
+    $staff = Database::fetchAll('SELECT * FROM admins ORDER BY id ASC');
+    view('admin/staff', ['title' => 'Admin Staff', 'staff' => $staff, 'currentAdmin' => $currentAdmin], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/admin/staff') {
+    verify_csrf();
+    require_admin();
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $username = preg_replace('/[^a-zA-Z0-9_]/', '', trim((string) ($_POST['username'] ?? '')));
+    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+    $role = in_array($_POST['role'] ?? 'manager', ['manager', 'support', 'superadmin'], true) ? $_POST['role'] : 'manager';
+    $pass = (string) ($_POST['password'] ?? '');
+    if ($name !== '' && strlen($username) >= 3 && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($pass) >= 8) {
+        Database::query('INSERT INTO admins (name, username, email, password, role, status, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)', [$name, $username, $email, password_hash($pass, PASSWORD_DEFAULT), $role, date('Y-m-d H:i:s')]);
+        flash('success', 'Admin staff account created.');
+    } else {
+        flash('error', 'Provide valid name, username, email, and min 8-char password.');
+    }
+    redirect('/admin/staff');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/staff/{id}/toggle', $path))) {
+    verify_csrf();
+    $currentAdmin = require_admin();
+    if ((int) $m['id'] !== (int) $currentAdmin['id']) {
+        $st = Database::fetch('SELECT id, status FROM admins WHERE id = ?', [(int) $m['id']]);
+        if ($st) Database::query('UPDATE admins SET status = ? WHERE id = ?', [(int) $st['status'] === 1 ? 0 : 1, $st['id']]);
+    }
+    redirect('/admin/staff');
+}
+
+if ($method === 'POST' && $path === '/admin/emails/broadcast') {
+    verify_csrf();
+    require_admin();
+    $subject = trim((string) ($_POST['subject'] ?? ''));
+    $intro = trim((string) ($_POST['intro'] ?? ''));
+    $body = trim((string) ($_POST['body'] ?? ''));
+    if ($subject !== '' && $body !== '') {
+        $clients = Database::fetchAll('SELECT id, firstname, email FROM users WHERE status = 1');
+        foreach ($clients as $c) {
+            Mailer::send((int) $c['id'], $c['email'], $c['firstname'], $subject, $intro, $body);
+        }
+        flash('success', sprintf('Broadcast sent/logged to %d active client(s).', count($clients)));
+    }
+    redirect('/admin/emails');
 }
 
 if ($method === 'GET' && $path === '/admin/messages') {

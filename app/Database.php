@@ -48,6 +48,7 @@ final class Database
                     require_once __DIR__ . '/Seeder.php';
                     Seeder::seedData(self::$pdo);
                 } else {
+                    self::ensureMySqlUpgrades(self::$pdo);
                     self::syncLegacyDemoPasswords(self::$pdo);
                 }
             } else {
@@ -83,6 +84,76 @@ final class Database
         return self::$pdo;
     }
 
+    private static function ensureMySqlUpgrades(PDO $pdo): void
+    {
+        $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS `blogs` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `title` VARCHAR(220) NOT NULL,
+  `slug` VARCHAR(220) NOT NULL,
+  `category` VARCHAR(80) NOT NULL DEFAULT 'Market Insights',
+  `image` VARCHAR(255) DEFAULT '/assets/img/how-it-works.jpg',
+  `excerpt` TEXT NOT NULL,
+  `body` LONGTEXT NOT NULL,
+  `status` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+        $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `email` VARCHAR(150) NOT NULL,
+  `token` VARCHAR(120) NOT NULL,
+  `created_at` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+        $uCols = array_column($pdo->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
+        if (!in_array('two_fa', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN two_fa TINYINT(1) NOT NULL DEFAULT 0");
+        }
+        if (!in_array('two_fa_secret', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN two_fa_secret VARCHAR(64) DEFAULT ''");
+        }
+        self::seedBlogsIfEmpty($pdo);
+    }
+
+    private static function seedBlogsIfEmpty(PDO $pdo): void
+    {
+        $cnt = (int) $pdo->query('SELECT COUNT(*) FROM blogs')->fetchColumn();
+        if ($cnt > 0) return;
+        $now = date('Y-m-d H:i:s');
+        $posts = [
+            [
+                'Cross-Venue Crypto Basis & Market-Neutral Yield Explained',
+                'cross-venue-crypto-basis-explained',
+                'Digital Assets',
+                '/assets/img/crypto-btc.png',
+                'How institutional desks capture funding-rate spreads between spot Bitcoin and perpetual futures without taking directional price risk.',
+                "Market-neutral basis trading pairs long spot digital asset positions with short perpetual or dated futures contracts.\n\nWhen perpetual funding rates remain positive during periods of strong retail demand, a hedged portfolio earns steady carry while neutralizing broad market drawdowns. At TrustedFundsLtd, our Institutional Pro mandate combines automated execution monitoring with strict margin buffers across top-tier liquidity venues.",
+            ],
+            [
+                'Balancing Crypto Volatility With G10 FX & Gold Macro Hedges',
+                'balancing-crypto-volatility-fx-gold',
+                'Multi-Asset Strategy',
+                '/assets/img/markets-visual.png',
+                'Why combining digital assets with liquid foreign exchange majors and precious metals improves risk-adjusted portfolio consistency.',
+                "Pure-play crypto portfolios often experience sharp correlation spikes during macro liquidity events.\n\nBy allocating a complementary sleeve across G10 currency pairs (EUR/USD, GBP/USD) and spot gold (XAU/USD), multi-asset mandates cushion portfolio drawdowns and maintain steady capital utilization across changing interest-rate cycles.",
+            ],
+            [
+                'Treasury Security: 2FA, Segregated Ledgers & Printable Audit Receipts',
+                'treasury-security-2fa-audit-receipts',
+                'Platform Security',
+                '/assets/img/about-platform.png',
+                'Inside TrustedFundsLtd’s account protection layers: TOTP two-factor authentication, manual withdrawal approvals, and immutable transaction receipts.',
+                "Every client account on trustedfundsltd.com supports hardware/app-based TOTP two-factor authentication, bcrypt credential hashing, and full KYC document review.\n\nIn addition, every deposit, strategy allocation, yield settlement, and payout generates a unique RCT receipt number that can be printed or archived as PDF directly from your Command Center.",
+            ],
+        ];
+        $stmt = $pdo->prepare('INSERT INTO blogs (title, slug, category, image, excerpt, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)');
+        foreach ($posts as $p) {
+            $stmt->execute([...$p, $now]);
+        }
+    }
+
     private static function syncLegacyDemoPasswords(PDO $pdo): void
     {
         $newHash = null;
@@ -111,7 +182,33 @@ CREATE TABLE IF NOT EXISTS email_logs (
     status TEXT NOT NULL DEFAULT 'Logged (Local Preview)',
     created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS blogs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Market Insights',
+    image TEXT DEFAULT '/assets/img/how-it-works.jpg',
+    excerpt TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    token TEXT NOT NULL,
+    created_at TEXT
+);
 SQL);
+
+        $uCols = array_column($pdo->query("PRAGMA table_info(users)")->fetchAll(), 'name');
+        if (!in_array('two_fa', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN two_fa INTEGER NOT NULL DEFAULT 0");
+        }
+        if (!in_array('two_fa_secret', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN two_fa_secret TEXT DEFAULT ''");
+        }
+        self::seedBlogsIfEmpty($pdo);
 
         $cols = $pdo->query("PRAGMA table_info(settings)")->fetchAll();
         $names = array_column($cols, 'name');

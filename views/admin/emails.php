@@ -51,6 +51,29 @@
   </div>
 </div>
 
+<div class="card" style="margin-bottom:24px;">
+  <h3 style="margin-bottom:6px;">Broadcast Email to All Active Clients</h3>
+  <p class="text-muted" style="font-size:13.5px; margin:0 0 14px;">Sends a branded Resend announcement to every active client account.</p>
+  <form action="/admin/emails/broadcast" method="post">
+    <?= csrf_field() ?>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Broadcast Subject</label>
+        <input type="text" name="subject" required class="form-control" placeholder="Quarterly Portfolio Desk Update">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Intro Line</label>
+        <input type="text" name="intro" required class="form-control" value="Important announcement from TrustedFundsLtd.">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message Body</label>
+      <textarea name="body" required class="form-control" style="min-height:80px;" placeholder="Write your announcement..."></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Send Broadcast to All Clients</button>
+  </form>
+</div>
+
 <div class="grid-2" style="align-items:start;">
   <div class="card" style="padding:16px;">
     <div class="panel-header" style="margin-bottom:10px;">
