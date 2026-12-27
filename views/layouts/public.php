@@ -137,7 +137,7 @@
 
     <div class="footer-bottom">
       <span>&copy; <?= date('Y') ?> <?= e(setting('site_title', 'TrustedFundsLtd')) ?> (<?= e(setting('site_domain', 'trustedfundsltd.com')) ?>). All rights reserved.</span>
-      <span>Built on clean PHP 8.3 &middot; Local Preview Environment</span>
+      <span>Global Multi-Asset Execution &amp; Portfolio Custody</span>
     </div>
   </div>
 </footer>

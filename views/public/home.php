@@ -1,86 +1,155 @@
 <section class="hero hero-with-bg">
-  <div class="container hero-grid">
-    <div>
-      <span class="eyebrow eyebrow-dark"><span class="pulse-dot"></span> TrustedFundsLtd &middot; Global Multi-Asset Desk</span>
-      <h1>Trade Smarter Across <span>Crypto &amp; Global Markets</span></h1>
-      <p class="lead">
-        Deploy capital into structured digital asset, perpetual futures, FX, and commodity mandates backed by real-time portfolio reporting, automated cycle settlements, and strict risk governance.
-      </p>
-      <div class="hero-cta">
-        <a href="/register" class="btn btn-primary btn-lg">Open Free Account &rarr;</a>
-        <a href="/plans" class="btn btn-outline-light btn-lg">Explore Strategies</a>
+  <div class="container hero-slider-shell" data-hero-slider>
+    <!-- Slide 1: Multi-Asset Trading Desk -->
+    <div class="hero-grid hero-slide active">
+      <div>
+        <span class="eyebrow eyebrow-dark"><span class="pulse-dot"></span> TrustedFundsLtd &middot; Global Multi-Asset Desk</span>
+        <h1>Trade Smarter Across <span>Crypto &amp; Global Markets</span></h1>
+        <p class="lead">
+          Deploy capital into structured digital asset, perpetual futures, FX, and commodity mandates backed by real-time portfolio telemetry, automated cycle settlements, and strict risk governance.
+        </p>
+        <div class="hero-cta">
+          <a href="/register" class="btn btn-primary btn-lg">Open Free Account &rarr;</a>
+          <a href="/plans" class="btn btn-outline-light btn-lg">Explore Strategies</a>
+        </div>
+        <div class="hero-trust">
+          <div><strong>$48.6M+</strong>Active &amp; settled volume</div>
+          <div><strong>14,200+</strong>Registered global accounts</div>
+          <div><strong>99.95%</strong>Platform execution uptime</div>
+        </div>
       </div>
-      <div class="hero-trust">
-        <div><strong>$48.6M+</strong>Active &amp; settled volume</div>
-        <div><strong>14,200+</strong>Registered global accounts</div>
-        <div><strong>99.95%</strong>Platform execution uptime</div>
+
+      <div class="hero-layered-stage">
+        <div class="hero-layer-back" aria-hidden="true"></div>
+        <div class="hero-visual-stack" style="position:relative; z-index:2;">
+          <img src="/assets/img/hero-crypto.png" alt="TrustedFundsLtd multi-asset trading platform" class="hero-showcase-img">
+          <div class="terminal-card">
+            <div class="terminal-top">
+              <div>
+                <div class="terminal-label">Illustrative Multi-Asset Index</div>
+                <div class="terminal-value mono">$128,450.00</div>
+              </div>
+              <span class="badge badge-success">+18.4% 90D</span>
+            </div>
+            <svg class="terminal-chart" viewBox="0 0 420 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Performance curve">
+              <defs>
+                <linearGradient id="tflArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00c087" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#00c087" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M0 124 L42 116 L84 120 L126 96 L168 102 L210 78 L252 84 L294 52 L336 60 L378 30 L420 18 L420 150 L0 150 Z" fill="url(#tflArea)"/>
+              <path d="M0 124 L42 116 L84 120 L126 96 L168 102 L210 78 L252 84 L294 52 L336 60 L378 30 L420 18" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="420" cy="18" r="5" fill="#22d3ee"/>
+            </svg>
+            <div class="terminal-assets">
+              <div class="asset-row">
+                <div class="asset-meta">
+                  <span class="asset-icon" style="background:#f59e0b;">BTC</span>
+                  <div><div class="asset-name">Bitcoin Spot &amp; Basis</div><div class="asset-sub">Core Liquidity Sleeve</div></div>
+                </div>
+                <div class="asset-price"><strong>$96,420.50</strong><span class="text-accent">+2.84%</span></div>
+              </div>
+              <div class="asset-row">
+                <div class="asset-meta">
+                  <span class="asset-icon" style="background:#38bdf8;">ETH</span>
+                  <div><div class="asset-name">Ethereum Yield &amp; Perps</div><div class="asset-sub">Market-Neutral Hedging</div></div>
+                </div>
+                <div class="asset-price"><strong>$3,418.20</strong><span class="text-accent">+3.12%</span></div>
+              </div>
+              <div class="asset-row">
+                <div class="asset-meta">
+                  <span class="asset-icon" style="background:#34d399;">FX</span>
+                  <div><div class="asset-name">FX &amp; Gold Macro</div><div class="asset-sub">Volatility Buffer</div></div>
+                </div>
+                <div class="asset-price"><strong>$2,684.10</strong><span class="text-accent">+0.74%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="hero-visual-stack">
-      <img src="/assets/img/hero-crypto.png" alt="TrustedFundsLtd multi-asset trading platform" class="hero-showcase-img">
-      <div class="terminal-card">
-      <div class="terminal-top">
-        <div>
-          <div class="terminal-label">Illustrative Multi-Asset Index</div>
-          <div class="terminal-value mono">$128,450.00</div>
+    <!-- Slide 2: Command Center & Printable Receipts -->
+    <div class="hero-grid hero-slide">
+      <div>
+        <span class="eyebrow eyebrow-dark"><span class="pulse-dot"></span> Command Center &amp; Audit Receipts</span>
+        <h1>Real-Time Portfolio <span>Telemetry &amp; Custody</span></h1>
+        <p class="lead">
+          Track Net Worth across Deposit, Yield, and Active Capital wallets in one dark Command Center—complete with instant Resend email alerts and printable PDF transaction receipts.
+        </p>
+        <div class="hero-cta">
+          <a href="/login" class="btn btn-primary btn-lg">Launch Command Center &rarr;</a>
+          <a href="/markets" class="btn btn-outline-light btn-lg">View Live Markets</a>
         </div>
-        <span class="badge badge-success">+18.4% 90D</span>
+        <div class="hero-trust">
+          <div><strong>TOTP 2FA</strong>Authenticator protection</div>
+          <div><strong>RCT-ID</strong>Instant audit receipts</div>
+          <div><strong>5-Tier</strong>Partner commission tree</div>
+        </div>
       </div>
 
-      <svg class="terminal-chart" viewBox="0 0 420 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Performance curve">
-        <defs>
-          <linearGradient id="tflArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#00c087" stop-opacity="0.38"/>
-            <stop offset="100%" stop-color="#00c087" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path d="M0 124 L42 116 L84 120 L126 96 L168 102 L210 78 L252 84 L294 52 L336 60 L378 30 L420 18 L420 150 L0 150 Z" fill="url(#tflArea)"/>
-        <path d="M0 124 L42 116 L84 120 L126 96 L168 102 L210 78 L252 84 L294 52 L336 60 L378 30 L420 18" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="420" cy="18" r="5" fill="#22d3ee"/>
-      </svg>
-
-      <div class="terminal-assets">
-        <div class="asset-row">
-          <div class="asset-meta">
-            <span class="asset-icon" style="background:#f59e0b;">BTC</span>
-            <div>
-              <div class="asset-name">Bitcoin Spot &amp; Basis</div>
-              <div class="asset-sub">Core Liquidity Sleeve</div>
+      <div class="hero-layered-stage">
+        <div class="hero-layer-back" aria-hidden="true"></div>
+        <div class="terminal-card" style="position:relative; z-index:2; text-align:center;">
+          <img src="/assets/img/about-platform.png" alt="Command Center telemetry" style="max-height:250px; margin:0 auto 18px; object-fit:contain;">
+          <div class="terminal-assets" style="text-align:left;">
+            <div class="asset-row">
+              <div class="asset-meta"><span class="asset-icon" style="background:#a855f7; color:#fff;">2FA</span><div><div class="asset-name">Hardware &amp; App TOTP</div><div class="asset-sub">Session &amp; withdrawal guard</div></div></div>
+              <span class="badge badge-success">Active</span>
             </div>
-          </div>
-          <div class="asset-price">
-            <strong>$96,420.50</strong>
-            <span class="text-accent">+2.84%</span>
-          </div>
-        </div>
-        <div class="asset-row">
-          <div class="asset-meta">
-            <span class="asset-icon" style="background:#38bdf8;">ETH</span>
-            <div>
-              <div class="asset-name">Ethereum Yield &amp; Perps</div>
-              <div class="asset-sub">Market-Neutral Hedging</div>
+            <div class="asset-row">
+              <div class="asset-meta"><span class="asset-icon" style="background:#eab308;">RCT</span><div><div class="asset-name">Printable Audit Receipts</div><div class="asset-sub">Every deposit, yield &amp; payout</div></div></div>
+              <span class="badge badge-info">PDF Ready</span>
             </div>
-          </div>
-          <div class="asset-price">
-            <strong>$3,418.20</strong>
-            <span class="text-accent">+3.12%</span>
-          </div>
-        </div>
-        <div class="asset-row">
-          <div class="asset-meta">
-            <span class="asset-icon" style="background:#34d399;">FX</span>
-            <div>
-              <div class="asset-name">FX &amp; Gold Macro</div>
-              <div class="asset-sub">Volatility Buffer</div>
-            </div>
-          </div>
-          <div class="asset-price">
-            <strong>$2,684.10</strong>
-            <span class="text-accent">+0.74%</span>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Slide 3: Multi-Network Settlement -->
+    <div class="hero-grid hero-slide">
+      <div>
+        <span class="eyebrow eyebrow-dark"><span class="pulse-dot"></span> Global Treasury Rails</span>
+        <h1>Seamless Multi-Network <span>Funding &amp; Payouts</span></h1>
+        <p class="lead">
+          Fund and settle via USDT (TRC20 / ERC20), Bitcoin, Ethereum, or institutional SWIFT/SEPA bank wires with transparent fee schedules and rapid treasury verification.
+        </p>
+        <div class="hero-cta">
+          <a href="/register" class="btn btn-primary btn-lg">Create Free Account &rarr;</a>
+          <a href="/contact" class="btn btn-outline-light btn-lg">Contact Treasury Desk</a>
+        </div>
+        <div class="hero-trust">
+          <div><strong>TRC20 / ERC20</strong>Stablecoin settlement</div>
+          <div><strong>BTC / ETH</strong>Native mainnet rails</div>
+          <div><strong>SWIFT / SEPA</strong>Institutional wire</div>
+        </div>
+      </div>
+
+      <div class="hero-layered-stage">
+        <div class="hero-layer-back" aria-hidden="true"></div>
+        <div class="terminal-card" style="position:relative; z-index:2; text-align:center;">
+          <img src="/assets/img/crypto-btc.png" alt="Global crypto settlement" style="max-height:240px; margin:0 auto 18px; object-fit:contain;">
+          <div class="gateway-strip" style="justify-content:center;">
+            <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/usdt.png" alt="USDT"> USDT</span>
+            <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/btc.png" alt="BTC"> BTC</span>
+            <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/eth.png" alt="ETH"> ETH</span>
+            <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/wire.jpg" alt="Wire"> Wire</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Carousel Controls -->
+    <div class="hero-slider-bar">
+      <div class="hero-slide-tabs">
+        <button type="button" class="hero-tab-btn active" data-hero-tab>01 &middot; Multi-Asset Desk</button>
+        <button type="button" class="hero-tab-btn" data-hero-tab>02 &middot; Command Center</button>
+        <button type="button" class="hero-tab-btn" data-hero-tab>03 &middot; Global Treasury</button>
+      </div>
+      <div class="hero-arrows">
+        <button type="button" class="hero-arrow-btn" data-hero-prev aria-label="Previous hero slide">&lsaquo;</button>
+        <button type="button" class="hero-arrow-btn" data-hero-next aria-label="Next hero slide">&rsaquo;</button>
       </div>
     </div>
   </div>

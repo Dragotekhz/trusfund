@@ -154,6 +154,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Modernized Hero Multi-Slide Carousel
+  const heroShell = document.querySelector('[data-hero-slider]');
+  if (heroShell) {
+    const slides = Array.from(heroShell.querySelectorAll('.hero-slide'));
+    const tabs = Array.from(heroShell.querySelectorAll('[data-hero-tab]'));
+    const prevBtn = heroShell.querySelector('[data-hero-prev]');
+    const nextBtn = heroShell.querySelector('[data-hero-next]');
+    let current = 0;
+    let timer = null;
+
+    const showSlide = (idx) => {
+      current = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      tabs.forEach((t, i) => t.classList.toggle('active', i === current));
+    };
+
+    const startAuto = () => {
+      stopAuto();
+      timer = setInterval(() => showSlide(current + 1), 6500);
+    };
+    const stopAuto = () => {
+      if (timer) { clearInterval(timer); timer = null; }
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => { showSlide(i); startAuto(); });
+    });
+    if (prevBtn) prevBtn.addEventListener('click', () => { showSlide(current - 1); startAuto(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { showSlide(current + 1); startAuto(); });
+    heroShell.addEventListener('mouseenter', stopAuto);
+    heroShell.addEventListener('mouseleave', startAuto);
+
+    showSlide(0);
+    startAuto();
+  }
+
   // Deposit gateway dynamic info preview
   const gwSelect = document.querySelector('#deposit-gateway');
   if (gwSelect) {
