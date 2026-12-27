@@ -60,6 +60,7 @@ $openTickets = (int) \App\Database::scalar('SELECT COUNT(*) FROM tickets WHERE s
         <?php if ($openTickets > 0): ?><span class="badge badge-info"><?= $openTickets ?></span><?php endif; ?>
       </a>
       <a href="/admin/blog" class="<?= active_nav('/admin/blog') ?>">Blog &amp; Insights</a>
+      <a href="/mail" class="<?= active_nav('/mail') ?>">Webmail (/mail)</a>
       <a href="/admin/emails" class="<?= active_nav('/admin/emails') ?>">Emails &amp; Banner</a>
       <a href="/admin/messages" class="<?= active_nav('/admin/messages') ?>">Inbox &amp; Subscribers</a>
       <a href="/admin/staff" class="<?= active_nav('/admin/staff') ?>">Admin Staff</a>

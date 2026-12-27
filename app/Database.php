@@ -107,6 +107,20 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
   `created_at` DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
+        $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS `inbound_emails` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `resend_email_id` VARCHAR(120) DEFAULT '',
+  `from_email` VARCHAR(180) NOT NULL,
+  `from_name` VARCHAR(150) DEFAULT '',
+  `to_email` VARCHAR(180) NOT NULL,
+  `subject` VARCHAR(255) NOT NULL,
+  `body_text` LONGTEXT NULL,
+  `body_html` LONGTEXT NULL,
+  `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+  `received_at` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
         $uCols = array_column($pdo->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
         if (!in_array('two_fa', $uCols, true)) {
             $pdo->exec("ALTER TABLE users ADD COLUMN two_fa TINYINT(1) NOT NULL DEFAULT 0");
@@ -220,6 +234,18 @@ CREATE TABLE IF NOT EXISTS email_logs (
     body_html TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Logged (Local Preview)',
     created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS inbound_emails (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    resend_email_id TEXT DEFAULT '',
+    from_email TEXT NOT NULL,
+    from_name TEXT DEFAULT '',
+    to_email TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body_text TEXT DEFAULT '',
+    body_html TEXT DEFAULT '',
+    is_read INTEGER NOT NULL DEFAULT 0,
+    received_at TEXT
 );
 CREATE TABLE IF NOT EXISTS blogs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -170,4 +170,54 @@ HTML;
         $msg = $decoded['message'] ?? ('HTTP ' . $httpCode);
         return 'Resend Error: ' . substr((string) $msg, 0, 120);
     }
+
+    /**
+     * Fetch a single received email body from Resend Receiving API.
+     */
+    public static function fetchInboundEmail(string $emailId): ?array
+    {
+        $apiKey = trim((string) app_config('mail.resend_api_key', ''));
+        if ($apiKey === '' || $emailId === '' || !function_exists('curl_init')) {
+            return null;
+        }
+        $ch = curl_init('https://api.resend.com/emails/receiving/' . rawurlencode($emailId));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $apiKey],
+        ]);
+        $res = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300 && is_string($res)) {
+            $data = json_decode($res, true);
+            return is_array($data) ? $data : null;
+        }
+        return null;
+    }
+
+    /**
+     * List recent received emails from Resend Receiving API.
+     */
+    public static function listInboundEmails(): array
+    {
+        $apiKey = trim((string) app_config('mail.resend_api_key', ''));
+        if ($apiKey === '' || !function_exists('curl_init')) {
+            return [];
+        }
+        $ch = curl_init('https://api.resend.com/emails/receiving');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $apiKey],
+        ]);
+        $res = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300 && is_string($res)) {
+            $data = json_decode($res, true);
+            return is_array($data['data'] ?? null) ? $data['data'] : [];
+        }
+        return [];
+    }
 }

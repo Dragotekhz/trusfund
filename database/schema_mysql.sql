@@ -324,4 +324,17 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
   `created_at` DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `inbound_emails` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `resend_email_id` VARCHAR(120) DEFAULT '',
+  `from_email` VARCHAR(180) NOT NULL,
+  `from_name` VARCHAR(150) DEFAULT '',
+  `to_email` VARCHAR(180) NOT NULL,
+  `subject` VARCHAR(255) NOT NULL,
+  `body_text` LONGTEXT NULL,
+  `body_html` LONGTEXT NULL,
+  `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+  `received_at` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

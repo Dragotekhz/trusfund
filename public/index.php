@@ -1423,6 +1423,133 @@ if ($method === 'POST' && $path === '/admin/referrals') {
     redirect('/admin/referrals');
 }
 
+// ---------------- /mail WEBMAIL & RESEND RECEIVING WEBHOOK ----------------
+
+if ($method === 'POST' && $path === '/mail/webhook') {
+    $raw = file_get_contents('php://input');
+    $payload = json_decode($raw ?: '', true);
+    header('Content-Type: application/json');
+    if (!is_array($payload)) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Invalid JSON']);
+        exit;
+    }
+
+    $data = is_array($payload['data'] ?? null) ? $payload['data'] : $payload;
+    $emailId = (string) ($data['email_id'] ?? $data['id'] ?? '');
+    $fromRaw = (string) ($data['from'] ?? 'unknown@sender.com');
+    $fromName = '';
+    $fromEmail = $fromRaw;
+    if (preg_match('/^(.*?)<([^>]+)>/', $fromRaw, $m)) {
+        $fromName = trim($m[1], " \"'");
+        $fromEmail = trim($m[2]);
+    }
+    $toRaw = $data['to'] ?? setting('support_email', 'support@trustedfundsltd.com');
+    $toEmail = is_array($toRaw) ? implode(', ', $toRaw) : (string) $toRaw;
+    $subject = (string) ($data['subject'] ?? '(No Subject)');
+    $text = (string) ($data['text'] ?? '');
+    $html = (string) ($data['html'] ?? '');
+
+    if ($emailId !== '' && $text === '' && $html === '') {
+        $full = Mailer::fetchInboundEmail($emailId);
+        if ($full) {
+            $text = (string) ($full['text'] ?? '');
+            $html = (string) ($full['html'] ?? '');
+        }
+    }
+
+    $exists = $emailId !== '' ? (int) Database::scalar('SELECT COUNT(*) FROM inbound_emails WHERE resend_email_id = ?', [$emailId]) : 0;
+    if ($exists === 0) {
+        Database::query(
+            'INSERT INTO inbound_emails (resend_email_id, from_email, from_name, to_email, subject, body_text, body_html, is_read, received_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
+            [$emailId, $fromEmail, $fromName, $toEmail, $subject, $text, $html, date('Y-m-d H:i:s')]
+        );
+    }
+    echo json_encode(['ok' => true, 'email_id' => $emailId]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/mail') {
+    require_admin();
+    $tab = in_array($_GET['tab'] ?? 'inbox', ['inbox', 'sent', 'compose'], true) ? $_GET['tab'] : 'inbox';
+    $inbox = Database::fetchAll('SELECT * FROM inbound_emails ORDER BY id DESC LIMIT 50');
+    $sent = Database::fetchAll('SELECT * FROM email_logs ORDER BY id DESC LIMIT 50');
+    $selId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+
+    $selectedInbox = null;
+    foreach ($inbox as $in) {
+        if ((int) $in['id'] === $selId) { $selectedInbox = $in; break; }
+    }
+    if (!$selectedInbox && $inbox) $selectedInbox = $inbox[0];
+
+    $selectedSent = null;
+    foreach ($sent as $s) {
+        if ((int) $s['id'] === $selId) { $selectedSent = $s; break; }
+    }
+    if (!$selectedSent && $sent) $selectedSent = $sent[0];
+
+    view('admin/mail', [
+        'title' => 'Webmail (/mail)',
+        'tab' => $tab,
+        'inbox' => $inbox,
+        'sent' => $sent,
+        'selectedInbox' => $selectedInbox,
+        'selectedSent' => $selectedSent,
+        'replyTo' => trim((string) ($_GET['to'] ?? '')),
+        'replyName' => trim((string) ($_GET['name'] ?? '')),
+        'replySubject' => trim((string) ($_GET['subject'] ?? '')),
+    ], 'layouts/admin');
+    exit;
+}
+
+if ($method === 'POST' && $path === '/mail/send') {
+    verify_csrf();
+    require_admin();
+    $toEmail = trim((string) ($_POST['to_email'] ?? ''));
+    $toName = trim((string) ($_POST['to_name'] ?? 'Valued Client'));
+    $subject = trim((string) ($_POST['subject'] ?? ''));
+    $body = trim((string) ($_POST['body'] ?? ''));
+    if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL) || $subject === '' || $body === '') {
+        flash('error', 'Please enter a valid recipient email, subject, and message.');
+        redirect('/mail?tab=compose');
+    }
+    $id = Mailer::send(null, $toEmail, $toName, $subject, "It's nice reaching you again.", $body);
+    flash('success', 'Email dispatched/logged to ' . $toEmail);
+    redirect('/mail?tab=sent&id=' . $id);
+}
+
+if ($method === 'POST' && $path === '/mail/sync') {
+    verify_csrf();
+    require_admin();
+    $items = Mailer::listInboundEmails();
+    $added = 0;
+    foreach ($items as $item) {
+        $eid = (string) ($item['id'] ?? '');
+        if ($eid === '') continue;
+        $exists = (int) Database::scalar('SELECT COUNT(*) FROM inbound_emails WHERE resend_email_id = ?', [$eid]);
+        if ($exists > 0) continue;
+        $full = Mailer::fetchInboundEmail($eid) ?: $item;
+        $fromRaw = (string) ($full['from'] ?? 'unknown@sender.com');
+        $fromName = '';
+        $fromEmail = $fromRaw;
+        if (preg_match('/^(.*?)<([^>]+)>/', $fromRaw, $m)) {
+            $fromName = trim($m[1], " \"'");
+            $fromEmail = trim($m[2]);
+        }
+        $toRaw = $full['to'] ?? setting('support_email', 'support@trustedfundsltd.com');
+        $toEmail = is_array($toRaw) ? implode(', ', $toRaw) : (string) $toRaw;
+        Database::query(
+            'INSERT INTO inbound_emails (resend_email_id, from_email, from_name, to_email, subject, body_text, body_html, is_read, received_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
+            [$eid, $fromEmail, $fromName, $toEmail, (string) ($full['subject'] ?? '(No Subject)'), (string) ($full['text'] ?? ''), (string) ($full['html'] ?? ''), date('Y-m-d H:i:s')]
+        );
+        $added++;
+    }
+    flash($added > 0 ? 'success' : 'info', $added > 0 ? "Synced {$added} new inbound email(s) from Resend." : 'Inbox is up to date (or RESEND_API_KEY not yet set).');
+    redirect('/mail?tab=inbox');
+}
+
 if ($method === 'GET' && $path === '/admin/emails') {
     require_admin();
     $settings = Database::fetch('SELECT * FROM settings WHERE id = 1') ?: [];

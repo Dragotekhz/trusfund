@@ -36,7 +36,7 @@ return [
     // Resend Transactional Email API (set RESEND_API_KEY in Railway Variables)
     'mail' => [
         'resend_api_key' => getenv('RESEND_API_KEY') ?: '',
-        'from_address' => getenv('MAIL_FROM') ?: 'noreply@trustedfundsltd.com',
+        'from_address' => getenv('MAIL_FROM') ?: 'support@trustedfundsltd.com',
         'from_name' => getenv('MAIL_FROM_NAME') ?: 'TrustedFundsLtd',
     ],
 
