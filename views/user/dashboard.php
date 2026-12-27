@@ -8,7 +8,7 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
 
 <?php if ($bannerActive): ?>
   <div class="cc-notify">
-    <div class="cc-notify-dot" aria-hidden="true">&#128276;</div>
+    <div class="cc-notify-dot" aria-hidden="true"></div>
     <div>
       <div class="cc-notify-title"><?= e($bannerTitle) ?></div>
       <div class="cc-notify-msg"><?= e($bannerMsg) ?></div>
@@ -18,33 +18,33 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
 
 <div class="cc-heading">
   <h1>Command <span>Center</span></h1>
-  <div class="cc-subtitle">Real-Time Financial Telemetry</div>
+  <div class="cc-subtitle">REAL-TIME FINANCIAL TELEMETRY</div>
 </div>
 
 <div class="cc-networth-card">
   <div class="cc-networth-watermark" aria-hidden="true">$</div>
-  <span class="cc-nw-pill">Net Worth</span>
+  <span class="cc-nw-pill">NET WORTH</span>
   <div class="cc-nw-amount mono"><?= money($netWorth) ?></div>
   <div class="cc-nw-sub">
-    <span class="pulse-dot"></span>
-    Aggregated Assets &middot; <?= e(account_code($user['id'])) ?>
+    <span class="cc-green-dot"></span>
+    Aggregated Assets
   </div>
 
   <div class="cc-nw-grid">
     <div class="cc-nw-stat">
-      <span>Wallet Balance</span>
+      <span>WALLET BALANCE</span>
       <strong class="mono"><?= money($user['balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Main Balance</span>
+      <span>MAIN BALANCE</span>
       <strong class="mono"><?= money($user['interest_balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Referral Balance</span>
+      <span>REFERRAL BALANCE</span>
       <strong class="mono"><?= money($refBal) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>Running Active Investment</span>
+      <span>ACTIVE INVESTMENT</span>
       <strong class="mono"><?= money($activeCapital) ?></strong>
     </div>
   </div>

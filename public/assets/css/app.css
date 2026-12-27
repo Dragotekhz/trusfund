@@ -940,23 +940,55 @@ table.data-table {
 .cc-shell .badge-info { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; }
 
 /* Notification banner card at top of Command Center */
+.cc-bell-plain {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #cbd5e1;
+  transition: color 0.18s;
+}
+.cc-bell-plain:hover { color: #fff; }
+.cc-menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  place-items: center;
+  cursor: pointer;
+}
+@media (max-width: 820px) {
+  .cc-menu-btn { display: grid; }
+}
+.cc-green-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+}
 .cc-notify {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 22px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(24, 27, 54, 0.96), rgba(18, 21, 44, 0.92));
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-left: 4px solid #e2e8f0;
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: #131731;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-left: 4px solid #ffffff;
   margin-bottom: 26px;
   box-shadow: 0 12px 28px rgba(2, 6, 23, 0.35);
 }
 .cc-notify-dot {
-  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.08);
-  display: grid; place-items: center;
-  font-size: 18px; color: #c4b5fd;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #2b272a;
 }
 .cc-notify-title { font-family: var(--font-display); font-weight: 700; font-size: 16.5px; color: #fff; margin-bottom: 2px; }
 .cc-notify-msg { color: #cbd5e1; font-size: 14px; }
