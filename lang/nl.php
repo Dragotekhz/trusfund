@@ -143,4 +143,12 @@ return array (
   'Transactions & Receipts' => 'Transacties & Bonnen',
   'Account & Rewards' => 'Account & Beloningen',
   'Referrals & Bonuses' => 'Verwijzingen & Bonussen',
+  'Earn referral bonuses' => 'Verdien verwijzingsbonussen',
+  'Referral Program' => 'Verwijzingsprogramma',
+  'Referred Members' => 'Verwezen leden',
+  'Invite Friends & Earn Bonuses' => 'Nodig vrienden uit & verdien bonussen',
+  'Get Your Referral Link' => 'Uw verwijzingslink ophalen',
+  'Instant' => 'Direct',
+  'Email & PDF Receipts' => 'E-mail & PDF bonnen',
+  'Clear Reporting' => 'Duidelijke rapportage',
 );

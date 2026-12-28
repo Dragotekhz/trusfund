@@ -80,7 +80,7 @@ $completedSteps = ($step1Done ? 1 : 0) + ($step2Done ? 1 : 0) + ($step3Done ? 1 
   <a href="/dashboard/referrals" class="qa-tile qa-tile--refer">
     <img src="/assets/img/icons/referral.png" alt="">
     <strong><?= e(__('Invite Friends')) ?></strong>
-    <span><?= e(__('Earn 5-level bonuses')) ?></span>
+    <span><?= e(__('Earn referral bonuses')) ?></span>
   </a>
 </div>
 
@@ -151,29 +151,13 @@ $completedSteps = ($step1Done ? 1 : 0) + ($step2Done ? 1 : 0) + ($step3Done ? 1 
     <div>
       <div class="panel-header" style="margin-bottom:8px;">
         <h3 style="color:#fff;"><?= e(__('Referral Link')) ?></h3>
-        <span class="badge badge-info"><?= e(__('5-Tier Program')) ?></span>
       </div>
       <div class="copy-box">
         <input id="ref-link" type="text" readonly value="<?= e(url('/register?ref=' . urlencode($user['username']))) ?>">
         <button type="button" class="btn btn-primary btn-sm" data-copy-target="#ref-link" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy')) ?></button>
       </div>
       <p class="text-muted" style="font-size:12px; margin:8px 0 0;">
-        <?= e(__('Share this link to earn bonuses across 5 referral levels when friends invest.')) ?>
-      </p>
-    </div>
-
-    <div>
-      <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px; color:#e2e8f0;">
-        <strong><?= e(__('Account Rank')) ?>: <?= e(__($currentRank ? $currentRank['rank_label'] : 'Starter')) ?></strong>
-        <span class="mono text-muted"><?= (int) $rankProgress ?>%</span>
-      </div>
-      <div class="progress"><span style="width:<?= max(6, min(100, (int) $rankProgress)) ?>%"></span></div>
-      <p class="text-muted" style="font-size:12.5px; margin:8px 0 0;">
-        <?php if ($nextRank): ?>
-          <?= e(__('Next rank')) ?>: <strong style="color:#fff;"><?= e(__($nextRank['rank_label'])) ?></strong> (<?= money($nextRank['min_invest']) ?>)
-        <?php else: ?>
-          <?= e(__('Top tier unlocked. Contact your desk advisor for bespoke mandates.')) ?>
-        <?php endif; ?>
+        <?= e(__('Share this link to earn referral bonuses when friends invest.')) ?>
       </p>
     </div>
 

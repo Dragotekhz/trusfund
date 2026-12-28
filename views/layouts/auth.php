@@ -29,8 +29,8 @@
           <div style="color:#94a3b8; font-size:12.5px;"><?= e(__('Digital Asset Markets')) ?></div>
         </div>
         <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:16px;">
-          <div style="color:#22d3ee; font-weight:800; font-size:22px; font-family:var(--font-display);"><?= e(__('5-Tier')) ?></div>
-          <div style="color:#94a3b8; font-size:12.5px;"><?= e(__('Partner Commissions')) ?></div>
+          <div style="color:#ecc86e; font-weight:800; font-size:22px; font-family:var(--font-display);"><?= e(__('Instant')) ?></div>
+          <div style="color:#94a3b8; font-size:12.5px;"><?= e(__('Email & PDF Receipts')) ?></div>
         </div>
       </div>
     </div>

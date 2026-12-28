@@ -144,4 +144,12 @@ return array (
   'Transactions & Receipts' => 'المعاملات والإيصالات',
   'Account & Rewards' => 'الحساب والمكافآت',
   'Referrals & Bonuses' => 'الإحالات والمكافآت',
+  'Earn referral bonuses' => 'اربح مكافآت الإحالة',
+  'Referral Program' => 'برنامج الإحالة',
+  'Referred Members' => 'الأعضاء المدعوون',
+  'Invite Friends & Earn Bonuses' => 'ادعُ أصدقاءك واربح المكافآت',
+  'Get Your Referral Link' => 'احصل على رابط الإحالة',
+  'Instant' => 'فوري',
+  'Email & PDF Receipts' => 'إيصالات البريد وPDF',
+  'Clear Reporting' => 'تقارير واضحة',
 );

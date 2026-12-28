@@ -179,4 +179,12 @@ return array (
   'Transactions & Receipts' => 'Transazioni e ricevute',
   'Account & Rewards' => 'Account e premi',
   'Referrals & Bonuses' => 'Inviti e bonus',
+  'Earn referral bonuses' => 'Guadagna bonus invito',
+  'Referral Program' => 'Programma referral',
+  'Referred Members' => 'Membri invitati',
+  'Invite Friends & Earn Bonuses' => 'Invita amici e guadagna bonus',
+  'Get Your Referral Link' => 'Ottieni il tuo link',
+  'Instant' => 'Istantaneo',
+  'Email & PDF Receipts' => 'Ricevute email e PDF',
+  'Clear Reporting' => 'Report chiari',
 );

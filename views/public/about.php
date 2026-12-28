@@ -36,7 +36,7 @@
     </div>
 
     <div class="grid-3">
-      <div class="card"><h3><?= e(__('Investor Tiers')) ?></h3><p class="text-muted" style="margin:0;"><?= e(__('Five progressive partner ranks — Navigator through Apex Partner — tracking active volume and total earnings.')) ?></p></div>
+      <div class="card"><h3><?= e(__('Clear Reporting')) ?></h3><p class="text-muted" style="margin:0;"><?= e(__('Simple transaction history, printable PDF receipts, and automatic email alerts for every action.')) ?></p></div>
       <div class="card"><h3><?= e(__('Multi-Network Funding')) ?></h3><p class="text-muted" style="margin:0;"><?= e(__('Supports USDT (TRC20), Bitcoin (BTC), and Ethereum (ETH) crypto settlement rails.')) ?></p></div>
       <div class="card"><h3><?= e(__('24/7 Client Desk')) ?></h3><p class="text-muted" style="margin:0;"><?= e(__('Integrated support ticketing directly inside every client account with full message history.')) ?></p></div>
     </div>

@@ -39,13 +39,12 @@ $openTickets = (int) \App\Database::scalar('SELECT COUNT(*) FROM tickets WHERE s
       </a>
     </nav>
 
-    <div class="sidebar-label">Strategies &amp; Growth</div>
+    <div class="sidebar-label">Plans &amp; Growth</div>
     <nav class="sidebar-nav">
-      <a href="/admin/plans" class="<?= active_nav('/admin/plans') ?>">Trading Plans</a>
-      <a href="/admin/investments" class="<?= active_nav('/admin/investments') ?>">Active Allocations</a>
+      <a href="/admin/plans" class="<?= active_nav('/admin/plans') ?>">Investment Plans</a>
+      <a href="/admin/investments" class="<?= active_nav('/admin/investments') ?>">Active Investments</a>
       <a href="/admin/gateways" class="<?= active_nav('/admin/gateways') ?>">Gateways &amp; Payouts</a>
-      <a href="/admin/rankings" class="<?= active_nav('/admin/rankings') ?>">Investor Tiers</a>
-      <a href="/admin/referrals" class="<?= active_nav('/admin/referrals') ?>">Referral Tiers</a>
+      <a href="/admin/referrals" class="<?= active_nav('/admin/referrals') ?>">Referral Bonuses</a>
       <a href="/admin/transactions" class="<?= active_nav('/admin/transactions') ?>">Ledger &amp; Commissions</a>
     </nav>
 

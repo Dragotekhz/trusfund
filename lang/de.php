@@ -248,4 +248,12 @@ return array (
   'Transactions & Receipts' => 'Transaktionen & Belege',
   'Account & Rewards' => 'Konto & Prämien',
   'Referrals & Bonuses' => 'Empfehlungen & Boni',
+  'Earn referral bonuses' => 'Empfehlungsboni verdienen',
+  'Referral Program' => 'Empfehlungsprogramm',
+  'Referred Members' => 'Geworbene Mitglieder',
+  'Invite Friends & Earn Bonuses' => 'Freunde einladen & Boni verdienen',
+  'Get Your Referral Link' => 'Empfehlungslink abrufen',
+  'Instant' => 'Sofort',
+  'Email & PDF Receipts' => 'E-Mail- & PDF-Belege',
+  'Clear Reporting' => 'Klares Reporting',
 );

@@ -100,7 +100,7 @@ $levelHints = [
         <div class="hero-trust">
           <div><strong>TOTP 2FA</strong><?= e(__('Authenticator protection')) ?></div>
           <div><strong>RCT-ID</strong><?= e(__('Instant audit receipts')) ?></div>
-          <div><strong><?= e(__('5-Tier')) ?></strong><?= e(__('Partner commission tree')) ?></div>
+          <div><strong><?= e(__('Live Alerts')) ?></strong><?= e(__('Email account notifications')) ?></div>
         </div>
       </div>
 
@@ -174,7 +174,7 @@ $levelHints = [
     <div class="stats-box">
       <div class="stat-cell"><strong><?= (int) $stats['plans'] ?></strong><span><?= e(__('Active Investment Plans')) ?></span></div>
       <div class="stat-cell"><strong><?= (int) $stats['markets'] ?>+</strong><span><?= e(__('Tradeable Asset Pairs')) ?></span></div>
-      <div class="stat-cell"><strong><?= e(__('5 Levels')) ?></strong><span><?= e(__('Affiliate Commission Tree')) ?></span></div>
+      <div class="stat-cell"><strong><?= e(__('Instant')) ?></strong><span><?= e(__('Email & PDF Receipts')) ?></span></div>
       <div class="stat-cell"><strong>24/7</strong><span><?= e(__('Dedicated Client Support')) ?></span></div>
     </div>
   </div>
@@ -438,30 +438,17 @@ $levelHints = [
   </div>
 </section>
 
-<!-- Partner Referral Section -->
+<!-- Referral Section -->
 <section class="section section-dark section-map-bg">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow eyebrow-dark"><?= e(__('Affiliate Network')) ?></span>
-      <h2 style="color:#fff;"><?= e(__('Earn Across 5 Referral Levels')) ?></h2>
-      <p><?= e(__('Invite friends or clients with your partner link. Whenever people in your invite network fund a strategy, you automatically earn tiered commissions from Level 1 (direct invites) down to Level 5:')) ?></p>
+      <span class="eyebrow eyebrow-dark"><?= e(__('Referral Program')) ?></span>
+      <h2 style="color:#fff;"><?= e(__('Invite Friends & Earn Bonuses')) ?></h2>
+      <p><?= e(__('Share your personal referral link with friends or clients. Whenever they sign up and invest in a plan, you automatically receive a referral bonus in your account.')) ?></p>
     </div>
 
-    <div class="ref-level-grid">
-      <?php foreach ($refLevels as $lvl):
-        $num = (int) $lvl['level'];
-        $hint = $levelHints[$num] ?? 'Network referral tier';
-      ?>
-        <div class="ref-level-card">
-          <div style="font-size:12px; text-transform:uppercase; color:#94a3b8; font-weight:700;"><?= e(__('Level')) ?> <?= $num ?></div>
-          <strong class="mono"><?= number_format((float) $lvl['percent'], 1) ?>%</strong>
-          <div style="font-size:12.5px; color:#cbd5e1; font-weight:600;"><?= e(__('Strategy Commission')) ?></div>
-          <div class="ref-level-sub"><?= e(__($hint)) ?></div>
-        </div>
-      <?php endforeach; ?>
-    </div>
-    <div class="text-center" style="margin-top:30px;">
-      <a href="/register" class="btn btn-primary btn-lg"><?= e(__('Get Your Partner Link')) ?></a>
+    <div class="text-center" style="margin-top:26px;">
+      <a href="/register" class="btn btn-primary btn-lg"><?= e(__('Get Your Referral Link')) ?></a>
     </div>
   </div>
 </section>
