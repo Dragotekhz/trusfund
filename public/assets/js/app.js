@@ -158,6 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const heroShell = document.querySelector('[data-hero-slider]');
   if (heroShell) {
     const slides = Array.from(heroShell.querySelectorAll('.hero-slide'));
+    const bgLayers = Array.from(heroShell.querySelectorAll('.hero-bg-layer'));
     const tabs = Array.from(heroShell.querySelectorAll('[data-hero-tab]'));
     const prevBtn = heroShell.querySelector('[data-hero-prev]');
     const nextBtn = heroShell.querySelector('[data-hero-next]');
@@ -167,6 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const showSlide = (idx) => {
       current = (idx + slides.length) % slides.length;
       slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      bgLayers.forEach((b, i) => b.classList.toggle('active', i === current));
       tabs.forEach((t, i) => t.classList.toggle('active', i === current));
     };
 

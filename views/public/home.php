@@ -7,8 +7,14 @@ $levelHints = [
     5 => '5th-generation network invites',
 ];
 ?>
-<section class="hero hero-with-bg">
-  <div class="container hero-slider-shell" data-hero-slider>
+<section class="hero hero-with-bg" data-hero-slider>
+  <div class="hero-bg-slides" aria-hidden="true">
+    <div class="hero-bg-layer active" style="background-image:url('/assets/img/earth-bg.jpg');"></div>
+    <div class="hero-bg-layer" style="background-image:url('/assets/img/hero-bg.jpg');"></div>
+    <div class="hero-bg-layer" style="background-image:url('/assets/img/how-it-works.jpg');"></div>
+    <div class="hero-bg-scrim"></div>
+  </div>
+  <div class="container hero-slider-shell">
     <!-- Slide 1: Multi-Asset Trading Desk -->
     <div class="hero-grid hero-slide active">
       <div>
@@ -31,7 +37,7 @@ $levelHints = [
       <div class="hero-layered-stage">
         <div class="hero-layer-back" aria-hidden="true"></div>
         <div class="hero-visual-stack" style="position:relative; z-index:2;">
-          <img src="/assets/img/hero-crypto.png" alt="TrustedFundsLtd multi-asset trading platform" class="hero-showcase-img">
+          <img src="/assets/img/hero-crypto.png" alt="TrustedFundsLtd multi-asset trading platform" class="hero-showcase-img hero-side-muted">
           <div class="terminal-card">
             <div class="terminal-top">
               <div>
@@ -101,7 +107,7 @@ $levelHints = [
       <div class="hero-layered-stage">
         <div class="hero-layer-back" aria-hidden="true"></div>
         <div class="terminal-card" style="position:relative; z-index:2; text-align:center;">
-          <img src="/assets/img/about-platform.png" alt="Command Center telemetry" style="max-height:250px; margin:0 auto 18px; object-fit:contain;">
+          <img src="/assets/img/about-platform.png" alt="Command Center telemetry" class="hero-side-muted" style="max-height:240px; margin:0 auto 18px; object-fit:contain;">
           <div class="terminal-assets" style="text-align:left;">
             <div class="asset-row">
               <div class="asset-meta"><span class="asset-icon" style="background:#a855f7; color:#fff;">2FA</span><div><div class="asset-name"><?= e(__('Hardware & App TOTP')) ?></div><div class="asset-sub"><?= e(__('Session & withdrawal guard')) ?></div></div></div>
@@ -138,7 +144,7 @@ $levelHints = [
       <div class="hero-layered-stage">
         <div class="hero-layer-back" aria-hidden="true"></div>
         <div class="terminal-card" style="position:relative; z-index:2; text-align:center;">
-          <img src="/assets/img/crypto-btc.png" alt="Global crypto settlement" style="max-height:240px; margin:0 auto 18px; object-fit:contain;">
+          <img src="/assets/img/crypto-btc.png" alt="Global crypto settlement" class="hero-side-muted" style="max-height:220px; margin:0 auto 18px; object-fit:contain;">
           <div class="gateway-strip" style="justify-content:center;">
             <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/usdt.png" alt="USDT"> USDT</span>
             <span class="gateway-pill" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.14); color:#fff;"><img src="/assets/img/gateways/btc.png" alt="BTC"> BTC</span>

@@ -1986,11 +1986,50 @@ body {
   border-bottom: 1px solid rgba(212, 160, 57, 0.18);
 }
 .hero-with-bg {
+  position: relative;
+  overflow: hidden;
+  background: #061221;
+}
+.hero-bg-slides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.hero-bg-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.85s ease, transform 6.5s ease;
+}
+.hero-bg-layer.active {
+  opacity: 1;
+  transform: scale(1);
+}
+.hero-bg-scrim {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(880px 500px at 85% 15%, rgba(79, 70, 229, 0.24), transparent 60%),
-    radial-gradient(700px 440px at 12% 75%, rgba(212, 160, 57, 0.18), transparent 62%),
-    radial-gradient(600px 400px at 50% 0%, rgba(0, 184, 132, 0.18), transparent 65%),
-    linear-gradient(145deg, #061221 0%, #0c213b 48%, #131c3d 100%);
+    radial-gradient(760px 440px at 82% 20%, rgba(79, 70, 229, 0.2), transparent 62%),
+    radial-gradient(640px 380px at 14% 78%, rgba(212, 160, 57, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(6, 18, 33, 0.56) 0%, rgba(6, 18, 33, 0.72) 100%);
+}
+.hero-slider-shell {
+  position: relative;
+  z-index: 2;
+}
+.hero-side-muted {
+  filter: saturate(0.68) contrast(0.95) brightness(0.88);
+  opacity: 0.86;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+.hero-side-muted:hover {
+  filter: saturate(0.88) contrast(1) brightness(0.96);
+  opacity: 0.96;
 }
 .hero-with-bg h1 span {
   background: linear-gradient(95deg, #34d399 0%, #ecc86e 52%, #60a5fa 100%);
