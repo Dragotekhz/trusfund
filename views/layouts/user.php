@@ -62,23 +62,23 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
   </aside>
 
   <div class="app-main">
-    <header class="topbar">
-      <a href="/dashboard" class="brand" style="font-size:17px;">
-        <span class="brand-mark" style="width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,#ef4444,#b91c1c); color:#fff; font-size:13px;">TF</span>
-        <span>
-          <span style="color:#ef4444; font-weight:800; letter-spacing:0.04em; font-size:14px; display:block; line-height:1.1;"><?= e(strtoupper(setting('site_title', 'TRUSTEDFUNDS'))) ?></span>
-          <span style="color:#94a3b8; font-size:9.5px; letter-spacing:0.14em; display:block; line-height:1.1;">CAPITAL</span>
+    <header class="topbar cc-topbar">
+      <a href="/dashboard" class="brand cc-topbar-brand">
+        <span class="brand-mark cc-topbar-mark">TF</span>
+        <span class="cc-topbar-brandtext">
+          <span class="cc-brand-name"><?= e(strtoupper(setting('site_title', 'TRUSTEDFUNDS'))) ?></span>
+          <span class="cc-brand-sub">CAPITAL</span>
         </span>
       </a>
-      <div class="topbar-right" style="gap:10px;">
+      <div class="topbar-right cc-topbar-right">
         <?= lang_switcher_html('dark') ?>
         <a href="/dashboard/notifications" class="cc-bell-plain" title="<?= e(__('Notifications')) ?>" aria-label="<?= e(__('Notifications')) ?>">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <?php if ($emailCount > 0): ?><span class="cc-bell-dot"></span><?php endif; ?>
         </a>
         <a href="/dashboard/settings" class="cc-avatar" title="<?= e(($user['firstname'] ?? '') . ' ' . ($user['lastname'] ?? '')) ?>"><?= e($initial) ?></a>
         <button class="cc-menu-btn" type="button" data-sidebar-toggle aria-label="<?= e(__('Menu')) ?>">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
       </div>
     </header>
