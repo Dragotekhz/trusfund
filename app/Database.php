@@ -155,6 +155,9 @@ SQL);
         $pdo->prepare("UPDATE settings SET support_phone = ? WHERE id = 1 AND support_phone != ?")
             ->execute(['+1 (938) 321-7599', '+1 (938) 321-7599']);
 
+        // Disable default $15 joining bonus so new accounts start at $0.00
+        $pdo->exec("UPDATE settings SET joining_bonus = 0.00, joining_bonus_enabled = 0 WHERE id = 1 AND joining_bonus = 15.00 AND joining_bonus_enabled = 1");
+
         // Migrate legacy plan names to clear crypto & stock index names in-place
         $renames = [
             'Beginner Plan' => [

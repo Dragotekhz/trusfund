@@ -25,7 +25,7 @@
       <a href="/" class="brand">
         <span class="brand-mark">TF</span>
         <span>
-            <?= e(setting('site_title', 'TrustedFundsLtd')) ?>
+          <?= e(setting('site_title', 'TrustedFundsLtd')) ?>
           <span class="brand-sub"><?= e(setting('site_domain', 'trustedfundsltd.com')) ?></span>
         </span>
       </a>
@@ -34,9 +34,10 @@
         <span class="eyebrow eyebrow-dark"><span class="pulse-dot"></span>
           <?= e(__('Multi-Asset Execution Desk')) ?></span>
         <h1 style="font-size:2.4rem; color:#fff; margin-bottom:16px;">
-          
-          <?= e(__('Institutional-grade crypto & multi-asset portfolio management.')) ?></h1>
-          <p style="color:#94a3b8; font-size:15.5px; max-width:440px;">
+
+          <?= e(__('Institutional-grade crypto & multi-asset portfolio management.')) ?>
+        </h1>
+        <p style="color:#94a3b8; font-size:15.5px; max-width:440px;">
           <?= e(__('Monitor live allocations, track cycle payouts, manage multi-network funding, and review transparent audit logs from one unified workspace.')) ?>
         </p>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:28px; max-width:420px;">
@@ -45,11 +46,11 @@
             <div style="color:#34d399; font-weight:800; font-size:22px; font-family:var(--font-display);">24/7</div>
             <div style="color:#94a3b8; font-size:12.5px;"><?= e(__('Digital Asset Markets')) ?></div>
           </div>
-          <div
-            style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radiu
+          <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radiu
               s:14px; padding:16px;">
             <div style="color:#ecc86e; font-weight:800; font-size:22px; font-family:var(--font-display);">
-              <?= e(__('Instant')) ?></div>
+              <?= e(__('Instant')) ?>
+            </div>
             <div style="color:#94a3b8; font-size:12.5px;"><?= e(__('Email & PDF Receipts')) ?></div>
           </div>
         </div>
@@ -63,13 +64,13 @@
 
     <section class="auth-panel">
       <div style="width:100%; max-width:460px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
           <a href="/" style="font-size:13px; color:var(--text-muted); font-weight:600;">&larr; <?= e(__('Home')) ?></a>
           <?= lang_switcher_html('light') ?>
-          </div>
-      <div class="auth-card">
-            <?php foreach (pull_flashes() as $flash): ?>
-                <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+        </div>
+        <div class="auth-card">
+          <?php foreach (pull_flashes() as $flash): ?>
+            <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
           <?php endforeach; ?>
           <?= $content ?>
         </div>

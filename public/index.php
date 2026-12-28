@@ -381,7 +381,7 @@ if ($method === 'POST' && $path === '/register') {
         }
     }
 
-    $bonus = (int) setting('joining_bonus_enabled', 1) === 1 ? (float) setting('joining_bonus', 0) : 0.0;
+    $bonus = (int) setting('joining_bonus_enabled', 0) === 1 ? (float) setting('joining_bonus', 0) : 0.0;
     $now = date('Y-m-d H:i:s');
     Database::query(
         'INSERT INTO users (firstname, lastname, username, email, country, referral_id, balance, status, password, last_login, created_at, updated_at)
