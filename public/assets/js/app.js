@@ -193,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Deposit gateway dynamic info preview
   const gwSelect = document.querySelector('#deposit-gateway');
   if (gwSelect) {
+    const gwBox = document.querySelector('#gw-inline-box');
     const gwAddr = document.querySelector('#gw-address');
     const gwNet = document.querySelector('#gw-network');
     const gwInst = document.querySelector('#gw-instructions');
@@ -200,7 +201,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const updateGw = () => {
       const opt = gwSelect.options[gwSelect.selectedIndex];
-      if (!opt) return;
+      if (!opt || !opt.value) {
+        if (gwBox) gwBox.hidden = true;
+        if (gwAddr) gwAddr.value = '';
+        if (gwNet) gwNet.textContent = '';
+        if (gwInst) gwInst.textContent = '';
+        if (gwRange) gwRange.textContent = '';
+        return;
+      }
+      if (gwBox) gwBox.hidden = false;
       if (gwAddr) gwAddr.value = opt.dataset.address || '';
       if (gwNet) gwNet.textContent = opt.dataset.network || '';
       if (gwInst) gwInst.textContent = opt.dataset.instructions || '';

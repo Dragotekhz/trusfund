@@ -21,7 +21,7 @@
         </div>
         <div style="margin-top:28px; padding-top:20px; border-top:1px solid var(--border-light); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
           <a href="/blog" class="btn btn-outline btn-sm">&larr; <?= e(__('All Articles')) ?></a>
-          <a href="/plans" class="btn btn-primary btn-sm"><?= e(__('Explore Trading Strategies')) ?></a>
+          <a href="/plans" class="btn btn-primary btn-sm"><?= e(__('Explore Investment Plans')) ?></a>
         </div>
       </div>
     </div>

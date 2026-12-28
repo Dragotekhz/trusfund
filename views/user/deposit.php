@@ -8,6 +8,7 @@
       <div class="form-group">
         <label class="form-label" for="deposit-gateway"><?= e(__('Payment Network')) ?></label>
         <select name="gateway_id" id="deposit-gateway" class="form-control" required>
+          <option value="" selected disabled><?= e(__('Choose a payment network...')) ?></option>
           <?php foreach ($gateways as $gw):
             $gwName = (string) $gw['name'];
             $gwCurr = (string) $gw['currency'];
@@ -25,6 +26,20 @@
           <?php endforeach; ?>
         </select>
         <div id="gw-range" class="text-muted" style="font-size:12px; margin-top:5px;"></div>
+      </div>
+
+      <div id="gw-inline-box" class="gw-inline-box" hidden>
+        <div class="gw-inline-head">
+          <span class="eyebrow eyebrow-dark" style="margin:0;"><?= e(__('Settlement Instructions')) ?></span>
+          <span id="gw-network" class="badge badge-success"></span>
+        </div>
+        <p id="gw-instructions" class="gw-inline-inst"></p>
+
+        <label class="form-label" for="gw-address" style="color:#94a3b8; margin-bottom:6px;"><?= e(__('Settlement Wallet Address')) ?></label>
+        <div class="copy-box" style="background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.16);">
+          <input id="gw-address" type="text" readonly style="color:#fff;">
+          <button type="button" class="btn btn-primary btn-sm" data-copy-target="#gw-address" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy')) ?></button>
+        </div>
       </div>
 
       <div class="form-group">
@@ -68,17 +83,25 @@
   </div>
 
   <div class="card" style="background:var(--bg-dark); color:#fff; border-color:var(--border-dark);">
-    <span class="eyebrow eyebrow-dark"><?= e(__('Settlement Instructions')) ?></span>
-    <h3 id="gw-network" style="color:#fff; margin-bottom:10px;">TRON (TRC20)</h3>
-    <p id="gw-instructions" style="color:#cbd5e1; font-size:14px; margin:0 0 18px;"></p>
+    <span class="eyebrow eyebrow-dark"><?= e(__('How to Deposit')) ?></span>
+    <h3 style="color:#fff; margin-bottom:14px;"><?= e(__('Complete Your Deposit in 3 Steps')) ?></h3>
 
-    <label class="form-label" style="color:#94a3b8;"><?= e(__('Settlement Wallet Address')) ?></label>
-    <div class="copy-box" style="background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14);">
-      <input id="gw-address" type="text" readonly style="color:#fff;">
-      <button type="button" class="btn btn-primary btn-sm" data-copy-target="#gw-address" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy')) ?></button>
+    <div style="display:grid; gap:12px; margin-bottom:20px;">
+      <div style="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(148,163,184,0.14); font-size:13.5px; color:#cbd5e1;">
+        <strong style="color:#34d399; display:block; margin-bottom:2px;">1. <?= e(__('Select Wallet & Copy Address')) ?></strong>
+        <?= e(__('Choose your preferred network under Payment Network. The wallet address will appear right below it so you can copy it.')) ?>
+      </div>
+      <div style="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(148,163,184,0.14); font-size:13.5px; color:#cbd5e1;">
+        <strong style="color:#34d399; display:block; margin-bottom:2px;">2. <?= e(__('Send Exact Amount')) ?></strong>
+        <?= e(__('Transfer the exact amount from your crypto wallet or exchange and take a screenshot of the confirmation.')) ?>
+      </div>
+      <div style="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(148,163,184,0.14); font-size:13.5px; color:#cbd5e1;">
+        <strong style="color:#34d399; display:block; margin-bottom:2px;">3. <?= e(__('Upload Proof & Submit')) ?></strong>
+        <?= e(__('Attach your payment screenshot, enter the amount (and optional TXID), and submit for treasury verification.')) ?>
+      </div>
     </div>
 
-    <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
       <img src="/assets/img/gateways/usdt.png" alt="USDT" class="rail-thumb">
       <img src="/assets/img/gateways/btc.png" alt="BTC" class="rail-thumb">
       <img src="/assets/img/gateways/eth.png" alt="ETH" class="rail-thumb">

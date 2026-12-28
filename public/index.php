@@ -96,7 +96,7 @@ if ($method === 'GET' && $path === '/') {
 
 if ($method === 'GET' && $path === '/plans') {
     $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
-    view('public/plans', ['title' => 'Trading Strategies', 'plans' => $plans], 'layouts/public');
+    view('public/plans', ['title' => 'Investment Plans', 'plans' => $plans], 'layouts/public');
     exit;
 }
 
@@ -461,7 +461,7 @@ if ($method === 'GET' && $path === '/dashboard') {
 if ($method === 'GET' && $path === '/dashboard/plans') {
     $user = require_user();
     $plans = Database::fetchAll('SELECT * FROM plans WHERE status = 1 ORDER BY minimum_amount ASC');
-    view('user/plans', ['title' => 'Trading Strategies', 'user' => $user, 'plans' => $plans], 'layouts/user');
+    view('user/plans', ['title' => 'Investment Plans', 'user' => $user, 'plans' => $plans], 'layouts/user');
     exit;
 }
 

@@ -27,7 +27,7 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
     <div class="sidebar-label"><?= e(__('Telemetry')) ?></div>
     <nav class="sidebar-nav">
       <a href="/dashboard" class="<?= (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) === '/dashboard') ? 'active' : '' ?>"><span class="nav-label"><img src="/assets/img/icons/growth.png" alt="" class="nav-icon-img"> <?= e(__('Command Center')) ?></span></a>
-      <a href="/dashboard/plans" class="<?= active_nav('/dashboard/plans') ?>"><span class="nav-label"><img src="/assets/img/icons/invest.png" alt="" class="nav-icon-img"> <?= e(__('Trading Strategies')) ?></span></a>
+      <a href="/dashboard/plans" class="<?= active_nav('/dashboard/plans') ?>"><span class="nav-label"><img src="/assets/img/icons/invest.png" alt="" class="nav-icon-img"> <?= e(__('Investment Plans')) ?></span></a>
       <a href="/dashboard/investments" class="<?= active_nav('/dashboard/investments') ?>"><span class="nav-label"><img src="/assets/img/icons/badge.png" alt="" class="nav-icon-img"> <?= e(__('Active Allocations')) ?></span></a>
       <a href="/dashboard/notifications" class="<?= active_nav('/dashboard/notifications') ?>">
         <span class="nav-label"><img src="/assets/img/icons/support.png" alt="" class="nav-icon-img"> <?= e(__('Notifications')) ?></span>
@@ -96,7 +96,7 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
   </a>
   <a href="/dashboard/plans" class="<?= active_nav('/dashboard/plans') ?>">
     <img src="/assets/img/icons/invest.png" alt="">
-    <span><?= e(__('Strategies')) ?></span>
+    <span><?= e(__('Plans')) ?></span>
   </a>
   <a href="/dashboard/deposit" class="<?= active_nav('/dashboard/deposit') ?>">
     <img src="/assets/img/icons/deposit.png" alt="">

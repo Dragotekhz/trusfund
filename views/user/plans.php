@@ -12,7 +12,7 @@
 
 <div class="slider-wrap" data-slider>
   <div class="slider-head">
-    <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Swipe or slide to pick a strategy')) ?></span>
+    <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Swipe or slide to pick an investment plan')) ?></span>
     <div class="slider-controls">
       <button type="button" class="slider-btn" data-slider-prev aria-label="<?= e(__('Previous')) ?>">&lsaquo;</button>
       <button type="button" class="slider-btn" data-slider-next aria-label="<?= e(__('Next')) ?>">&rsaquo;</button>

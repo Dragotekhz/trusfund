@@ -44,7 +44,7 @@
                 <td class="mono"><strong><?= e($m['price']) ?></strong></td>
                 <td class="mono <?= $m['up'] ? 'text-accent' : 'text-danger' ?>"><strong><?= e($m['change']) ?></strong></td>
                 <td class="mono text-muted"><?= e($m['volume']) ?></td>
-                <td><a href="/plans" class="btn btn-outline btn-sm"><?= e(__('View Strategy')) ?></a></td>
+                <td><a href="/plans" class="btn btn-outline btn-sm"><?= e(__('View Plan')) ?></a></td>
               </tr>
             <?php endforeach; ?>
           </tbody>

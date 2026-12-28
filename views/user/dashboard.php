@@ -72,7 +72,7 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
     </svg>
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
       <a href="/dashboard/deposit" class="btn btn-primary btn-sm"><?= e(__('Deposit Funds')) ?></a>
-      <a href="/dashboard/plans" class="btn btn-dark btn-sm"><?= e(__('Allocate Strategy')) ?></a>
+      <a href="/dashboard/plans" class="btn btn-dark btn-sm"><?= e(__('Choose a Plan')) ?></a>
       <a href="/dashboard/withdraw" class="btn btn-outline btn-sm"><?= e(__('Request Payout')) ?></a>
     </div>
   </div>
@@ -80,7 +80,7 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
   <div class="card" style="display:grid; gap:18px;">
     <div>
       <div class="panel-header" style="margin-bottom:8px;">
-        <h3 style="color:#fff;"><?= e(__('Partner Referral Link')) ?></h3>
+        <h3 style="color:#fff;"><?= e(__('Referral Link')) ?></h3>
         <span class="badge badge-info"><?= e(__('5-Tier Program')) ?></span>
       </div>
       <div class="copy-box">

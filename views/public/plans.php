@@ -1,7 +1,7 @@
 <section class="page-banner">
   <div class="container">
     <span class="eyebrow eyebrow-dark"><?= e(__('Investment Mandates')) ?></span>
-    <h1><?= e(__('Trading Strategies & Allocation Tiers')) ?></h1>
+    <h1><?= e(__('Investment Plans & Packages')) ?></h1>
     <p><?= e(__('Compare daily cycle rates, capital minimums, durations, and principal-return terms across all active mandates.')) ?></p>
   </div>
 </section>
@@ -10,7 +10,7 @@
   <div class="container">
     <div class="slider-wrap" data-slider style="margin-bottom:48px;">
       <div class="slider-head">
-        <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Swipe or use arrows to compare strategies')) ?></span>
+        <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Swipe or use arrows to compare plans')) ?></span>
         <div class="slider-controls">
           <button type="button" class="slider-btn" data-slider-prev aria-label="<?= e(__('Previous')) ?>">&lsaquo;</button>
           <button type="button" class="slider-btn" data-slider-next aria-label="<?= e(__('Next')) ?>">&rsaquo;</button>

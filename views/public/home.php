@@ -19,7 +19,7 @@ $levelHints = [
         </p>
         <div class="hero-cta">
           <a href="/register" class="btn btn-primary btn-lg"><?= e(__('Open Free Account')) ?> &rarr;</a>
-          <a href="/plans" class="btn btn-outline-light btn-lg"><?= e(__('Explore Strategies')) ?></a>
+          <a href="/plans" class="btn btn-outline-light btn-lg"><?= e(__('Explore Plans')) ?></a>
         </div>
         <div class="hero-trust">
           <div><strong>$48.6M+</strong><?= e(__('Active & settled volume')) ?></div>
@@ -166,7 +166,7 @@ $levelHints = [
 <div class="stats-strip">
   <div class="container">
     <div class="stats-box">
-      <div class="stat-cell"><strong><?= (int) $stats['plans'] ?></strong><span><?= e(__('Active Strategy Tiers')) ?></span></div>
+      <div class="stat-cell"><strong><?= (int) $stats['plans'] ?></strong><span><?= e(__('Active Investment Plans')) ?></span></div>
       <div class="stat-cell"><strong><?= (int) $stats['markets'] ?>+</strong><span><?= e(__('Tradeable Asset Pairs')) ?></span></div>
       <div class="stat-cell"><strong><?= e(__('5 Levels')) ?></strong><span><?= e(__('Affiliate Commission Tree')) ?></span></div>
       <div class="stat-cell"><strong>24/7</strong><span><?= e(__('Dedicated Client Support')) ?></span></div>
@@ -244,14 +244,14 @@ $levelHints = [
 <section class="section section-alt" id="strategies">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow"><?= e(__('Trading Strategies')) ?></span>
+      <span class="eyebrow"><?= e(__('Investment Plans')) ?></span>
       <h2><?= e(__('Structured Mandates Built for Every Capital Tier')) ?></h2>
       <p><?= e(__('Select your target strategy, track every daily cycle inside your client portal, and withdraw settled balances cleanly.')) ?></p>
     </div>
 
     <div class="slider-wrap" data-slider>
       <div class="slider-head">
-        <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Slide to compare strategy tiers')) ?></span>
+        <span class="text-muted" style="font-size:13px; font-weight:600;"><?= e(__('Slide to compare investment plans')) ?></span>
         <div class="slider-controls">
           <button type="button" class="slider-btn" data-slider-prev aria-label="<?= e(__('Previous')) ?>">&lsaquo;</button>
           <button type="button" class="slider-btn" data-slider-next aria-label="<?= e(__('Next')) ?>">&rsaquo;</button>
@@ -295,7 +295,7 @@ $levelHints = [
         <div data-yield-calc>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" for="calc-plan" style="color:#cbd5e1;"><?= e(__('Strategy Tier')) ?></label>
+              <label class="form-label" for="calc-plan" style="color:#cbd5e1;"><?= e(__('Investment Plan')) ?></label>
               <select id="calc-plan" class="form-control form-control-dark">
                 <?php foreach ($plans as $plan): ?>
                   <option
@@ -535,7 +535,7 @@ $levelHints = [
       </p>
       <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap;">
         <a href="/register" class="btn btn-primary btn-lg"><?= e(__('Create Free Account')) ?></a>
-        <a href="/plans" class="btn btn-outline-light btn-lg"><?= e(__('Compare Strategies')) ?></a>
+        <a href="/plans" class="btn btn-outline-light btn-lg"><?= e(__('Compare Plans')) ?></a>
       </div>
     </div>
   </div>

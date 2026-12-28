@@ -44,7 +44,7 @@
     <nav class="nav-links">
       <a href="/" class="<?= active_nav('/') ?>"><?= e(__('Home')) ?></a>
       <a href="/markets" class="<?= active_nav('/markets') ?>"><?= e(__('Markets')) ?></a>
-      <a href="/plans" class="<?= active_nav('/plans') ?>"><?= e(__('Strategies')) ?></a>
+      <a href="/plans" class="<?= active_nav('/plans') ?>"><?= e(__('Investment Plans')) ?></a>
       <a href="/blog" class="<?= active_nav('/blog') ?>"><?= e(__('Insights')) ?></a>
       <a href="/about" class="<?= active_nav('/about') ?>"><?= e(__('About')) ?></a>
       <a href="/faq" class="<?= active_nav('/faq') ?>"><?= e(__('FAQ')) ?></a>
@@ -103,7 +103,7 @@
         <h4><?= e(__('Platform')) ?></h4>
         <ul class="footer-links">
           <li><a href="/markets"><?= e(__('Multi-Asset Markets')) ?></a></li>
-          <li><a href="/plans"><?= e(__('Trading Strategies')) ?></a></li>
+          <li><a href="/plans"><?= e(__('Investment Plans')) ?></a></li>
           <li><a href="/blog"><?= e(__('Market Insights')) ?></a></li>
           <li><a href="/company-pdf"><?= e(__('Company PDF')) ?></a></li>
           <li><a href="/about"><?= e(__('About & Custody')) ?></a></li>
@@ -158,7 +158,7 @@
   </a>
   <a href="/plans" class="<?= active_nav('/plans') ?>">
     <img src="/assets/img/icons/invest.png" alt="">
-    <span><?= e(__('Strategies')) ?></span>
+    <span><?= e(__('Plans')) ?></span>
   </a>
   <a href="<?= current_user() ? '/dashboard' : '/login' ?>" class="<?= active_nav('/login') ?>">
     <img src="/assets/img/icons/users.png" alt="">
