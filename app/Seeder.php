@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS settings (
     banner_title TEXT NOT NULL DEFAULT 'Notification',
     banner_message TEXT NOT NULL DEFAULT 'Welcome to your TrustedFundsLtd Command Center. All multi-asset settlement desks are operating normally.',
     banner_active INTEGER NOT NULL DEFAULT 1,
+    default_lang TEXT NOT NULL DEFAULT 'auto',
     updated_at TEXT
 );
 
@@ -82,6 +83,7 @@ CREATE TABLE IF NOT EXISTS users (
     wallet_eth TEXT DEFAULT '',
     two_fa INTEGER NOT NULL DEFAULT 0,
     two_fa_secret TEXT DEFAULT '',
+    preferred_lang TEXT DEFAULT '',
     password TEXT NOT NULL,
     last_login TEXT,
     created_at TEXT,
@@ -153,6 +155,8 @@ CREATE TABLE IF NOT EXISTS funds (
     charge REAL NOT NULL DEFAULT 0.00,
     final_amount REAL NOT NULL,
     proof_note TEXT DEFAULT '',
+    proof_image TEXT DEFAULT '',
+    proof_image_mime TEXT DEFAULT '',
     feedback TEXT DEFAULT '',
     trx_id TEXT NOT NULL,
     status INTEGER NOT NULL DEFAULT 1,
@@ -562,7 +566,7 @@ SQL;
         // FAQs (100% original crypto & multi-asset copy)
         $faqs = [
             ['Getting Started', 'How does TrustedFundsLtd allocate across crypto and multi-asset markets?', 'TrustedFundsLtd operates disciplined trading mandates spanning spot digital assets, perpetual futures basis capture, FX majors, and liquid commodities. Clients choose a structured strategy tier matching their capital horizon and risk tolerance.'],
-            ['Deposits & Funding', 'Which deposit methods and networks are supported?', 'You can fund your account using USDT (TRC20), USDT (ERC20), Bitcoin (BTC), Ethereum (ETH), or institutional Bank Wire (SWIFT/SEPA). Always double-check the selected blockchain network before broadcasting a transfer.'],
+            ['Deposits & Funding', 'Which deposit methods and networks are supported?', 'You can fund your account using USDT (TRC20), Bitcoin (BTC), or Ethereum (ETH). Always double-check the selected blockchain network before broadcasting a transfer.'],
             ['Returns & Payouts', 'How are daily yields credited and withdrawn?', 'Accrued yields are credited directly to your Yield Wallet at the end of each cycle based on your active strategy schedule. You may withdraw available Yield Wallet balances at any time, subject to method minimums and verification status.'],
             ['Security & Custody', 'How are client accounts and credentials protected?', 'Every session uses hardened CSRF validation, bcrypt password hashing, strict prepared queries, and manual treasury approval controls for withdrawals. Optional identity verification (KYC) adds an extra safeguard for high-volume mandates.'],
             ['Affiliate Program', 'How does the 5-level partner commission program work?', 'Share your unique referral link from the dashboard. Whenever a referred partner allocates to a strategy, you earn tiered commissions across up to five levels: 5%, 3%, 2%, 1%, and 0.5% paid straight to your Yield Wallet.'],

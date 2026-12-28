@@ -10,41 +10,41 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
   <div class="cc-notify">
     <div class="cc-notify-dot" aria-hidden="true"></div>
     <div>
-      <div class="cc-notify-title"><?= e($bannerTitle) ?></div>
-      <div class="cc-notify-msg"><?= e($bannerMsg) ?></div>
+      <div class="cc-notify-title"><?= e(__($bannerTitle)) ?></div>
+      <div class="cc-notify-msg"><?= e(__($bannerMsg)) ?></div>
     </div>
   </div>
 <?php endif; ?>
 
 <div class="cc-heading">
-  <h1>Command <span>Center</span></h1>
-  <div class="cc-subtitle">REAL-TIME FINANCIAL TELEMETRY</div>
+  <h1><?= e(__('Command')) ?> <span><?= e(__('Center')) ?></span></h1>
+  <div class="cc-subtitle"><?= e(__('REAL-TIME FINANCIAL TELEMETRY')) ?></div>
 </div>
 
 <div class="cc-networth-card">
   <div class="cc-networth-watermark" aria-hidden="true">$</div>
-  <span class="cc-nw-pill">NET WORTH</span>
+  <span class="cc-nw-pill"><?= e(__('NET WORTH')) ?></span>
   <div class="cc-nw-amount mono"><?= money($netWorth) ?></div>
   <div class="cc-nw-sub">
     <span class="cc-green-dot"></span>
-    Aggregated Assets
+    <?= e(__('Aggregated Assets')) ?>
   </div>
 
   <div class="cc-nw-grid">
     <div class="cc-nw-stat">
-      <span>WALLET BALANCE</span>
+      <span><?= e(__('WALLET BALANCE')) ?></span>
       <strong class="mono"><?= money($user['balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>MAIN BALANCE</span>
+      <span><?= e(__('MAIN BALANCE')) ?></span>
       <strong class="mono"><?= money($user['interest_balance']) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>REFERRAL BALANCE</span>
+      <span><?= e(__('REFERRAL BALANCE')) ?></span>
       <strong class="mono"><?= money($refBal) ?></strong>
     </div>
     <div class="cc-nw-stat">
-      <span>ACTIVE INVESTMENT</span>
+      <span><?= e(__('ACTIVE INVESTMENT')) ?></span>
       <strong class="mono"><?= money($activeCapital) ?></strong>
     </div>
   </div>
@@ -53,8 +53,8 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
 <div class="grid-2" style="margin-bottom:24px; align-items:start;">
   <div class="card">
     <div class="panel-header">
-      <h3 style="color:#fff;">Portfolio Equity Trend</h3>
-      <span class="badge badge-success"><?= (int) $activeCount ?> Active Mandate(s)</span>
+      <h3 style="color:#fff;"><?= e(__('Portfolio Equity Trend')) ?></h3>
+      <span class="badge badge-success"><?= (int) $activeCount ?> <?= e(__('Active Mandate(s)')) ?></span>
     </div>
     <svg viewBox="0 0 500 170" style="width:100%; height:170px;" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -71,41 +71,41 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
       <circle cx="500" cy="24" r="5" fill="#34d399"/>
     </svg>
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
-      <a href="/dashboard/deposit" class="btn btn-primary btn-sm">Deposit Funds</a>
-      <a href="/dashboard/plans" class="btn btn-dark btn-sm">Allocate Strategy</a>
-      <a href="/dashboard/withdraw" class="btn btn-outline btn-sm">Request Payout</a>
+      <a href="/dashboard/deposit" class="btn btn-primary btn-sm"><?= e(__('Deposit Funds')) ?></a>
+      <a href="/dashboard/plans" class="btn btn-dark btn-sm"><?= e(__('Allocate Strategy')) ?></a>
+      <a href="/dashboard/withdraw" class="btn btn-outline btn-sm"><?= e(__('Request Payout')) ?></a>
     </div>
   </div>
 
   <div class="card" style="display:grid; gap:18px;">
     <div>
       <div class="panel-header" style="margin-bottom:8px;">
-        <h3 style="color:#fff;">Partner Referral Link</h3>
-        <span class="badge badge-info">5-Tier Program</span>
+        <h3 style="color:#fff;"><?= e(__('Partner Referral Link')) ?></h3>
+        <span class="badge badge-info"><?= e(__('5-Tier Program')) ?></span>
       </div>
       <div class="copy-box">
         <input id="ref-link" type="text" readonly value="<?= e(url('/register?ref=' . urlencode($user['username']))) ?>">
-        <button type="button" class="btn btn-primary btn-sm" data-copy-target="#ref-link">Copy</button>
+        <button type="button" class="btn btn-primary btn-sm" data-copy-target="#ref-link" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy')) ?></button>
       </div>
     </div>
 
     <div>
       <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px; color:#e2e8f0;">
-        <strong>Tier Progress: <?= e($currentRank ? $currentRank['rank_label'] : 'Starter') ?></strong>
+        <strong><?= e(__('Tier Progress')) ?>: <?= e(__($currentRank ? $currentRank['rank_label'] : 'Starter')) ?></strong>
         <span class="mono text-muted"><?= (int) $rankProgress ?>%</span>
       </div>
       <div class="progress"><span style="width:<?= max(6, min(100, (int) $rankProgress)) ?>%"></span></div>
       <p class="text-muted" style="font-size:12.5px; margin:8px 0 0;">
         <?php if ($nextRank): ?>
-          Next tier: <strong style="color:#fff;"><?= e($nextRank['rank_label']) ?></strong> at <?= money($nextRank['min_invest']) ?> total allocation.
+          <?= e(__('Next tier')) ?>: <strong style="color:#fff;"><?= e(__($nextRank['rank_label'])) ?></strong> (<?= money($nextRank['min_invest']) ?>)
         <?php else: ?>
-          Top tier unlocked. Contact your desk advisor for bespoke mandates.
+          <?= e(__('Top tier unlocked. Contact your desk advisor for bespoke mandates.')) ?>
         <?php endif; ?>
       </p>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid rgba(148,163,184,0.14); font-size:13.5px;">
-      <span style="color:#cbd5e1;">Identity Verification (KYC)</span>
+      <span style="color:#cbd5e1;"><?= e(__('Identity Verification (KYC)')) ?></span>
       <?= status_badge($user['identity_verify'], 'kyc') ?>
     </div>
   </div>
@@ -113,25 +113,25 @@ $bannerMsg = (string) setting('banner_message', 'Welcome to your TrustedFundsLtd
 
 <div class="card">
   <div class="panel-header">
-    <h3 style="color:#fff;">Recent Transactions &amp; Receipts</h3>
-    <a href="/dashboard/transactions" class="btn btn-outline btn-sm">Full Ledger</a>
+    <h3 style="color:#fff;"><?= e(__('Recent Transactions & Receipts')) ?></h3>
+    <a href="/dashboard/transactions" class="btn btn-outline btn-sm"><?= e(__('Full Ledger')) ?></a>
   </div>
   <div class="table-wrap">
     <table class="data-table">
       <thead>
-        <tr><th>Receipt #</th><th>Description</th><th>Wallet</th><th>Amount</th><th>Date</th><th>Receipt</th></tr>
+        <tr><th><?= e(__('Receipt #')) ?></th><th><?= e(__('Description')) ?></th><th><?= e(__('Wallet')) ?></th><th><?= e(__('Amount')) ?></th><th><?= e(__('Date')) ?></th><th><?= e(__('Receipt')) ?></th></tr>
       </thead>
       <tbody>
         <?php if (!$recentTxns): ?>
-          <tr><td colspan="6" class="text-center text-muted">No transactions recorded yet.</td></tr>
+          <tr><td colspan="6" class="text-center text-muted"><?= e(__('No transactions recorded yet.')) ?></td></tr>
         <?php else: foreach ($recentTxns as $t): ?>
           <tr>
             <td class="mono" style="font-size:12.5px; color:#a5b4fc;"><?= e(receipt_no($t['id'])) ?></td>
             <td><?= e($t['remarks']) ?></td>
-            <td><span class="badge badge-neutral"><?= e(ucfirst($t['balance_type'])) ?></span></td>
+            <td><span class="badge badge-neutral"><?= e(__(ucfirst($t['balance_type']))) ?></span></td>
             <td class="mono <?= $t['trx_type'] === '+' ? 'text-accent' : 'text-danger' ?>"><strong><?= e($t['trx_type']) ?><?= money($t['amount']) ?></strong></td>
             <td class="text-muted"><?= e(time_ago($t['created_at'])) ?></td>
-            <td><a href="/dashboard/receipt/<?= (int) $t['id'] ?>" class="btn btn-outline btn-sm">Receipt</a></td>
+            <td><a href="/dashboard/receipt/<?= (int) $t['id'] ?>" class="btn btn-outline btn-sm"><?= e(__('Receipt')) ?></a></td>
           </tr>
         <?php endforeach; endif; ?>
       </tbody>

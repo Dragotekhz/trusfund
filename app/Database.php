@@ -131,6 +131,20 @@ SQL);
         if (!in_array('referral_balance', $uCols, true)) {
             $pdo->exec("ALTER TABLE users ADD COLUMN referral_balance DECIMAL(14,2) NOT NULL DEFAULT 0.00");
         }
+        if (!in_array('preferred_lang', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN preferred_lang VARCHAR(10) NOT NULL DEFAULT ''");
+        }
+        $sCols = array_column($pdo->query("SHOW COLUMNS FROM settings")->fetchAll(), 'Field');
+        if (!in_array('default_lang', $sCols, true)) {
+            $pdo->exec("ALTER TABLE settings ADD COLUMN default_lang VARCHAR(10) NOT NULL DEFAULT 'auto'");
+        }
+        $fCols = array_column($pdo->query("SHOW COLUMNS FROM funds")->fetchAll(), 'Field');
+        if (!in_array('proof_image', $fCols, true)) {
+            $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image MEDIUMTEXT NULL");
+        }
+        if (!in_array('proof_image_mime', $fCols, true)) {
+            $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image_mime VARCHAR(64) DEFAULT ''");
+        }
         self::seedBlogsIfEmpty($pdo);
         self::syncCompanySpecs($pdo);
     }
@@ -162,9 +176,13 @@ SQL);
             }
         }
 
-        // Keep only USDT, Bitcoin, Ethereum active as core currencies
-        $pdo->exec("UPDATE gateways SET status = 0 WHERE code IN ('usdt-erc20', 'wire')");
-        $pdo->exec("UPDATE payout_methods SET status = 0 WHERE name LIKE '%Bank Wire%'");
+        // Keep only USDT, Bitcoin, Ethereum active as core currencies and remove bank/wire/SEPA/SWIFT rails
+        $pdo->exec("UPDATE gateways SET status = 0 WHERE code IN ('usdt-erc20', 'wire') OR LOWER(name) LIKE '%bank%' OR LOWER(name) LIKE '%wire%' OR LOWER(name) LIKE '%sepa%' OR LOWER(name) LIKE '%swift%' OR LOWER(code) LIKE '%bank%' OR LOWER(code) LIKE '%wire%' OR LOWER(code) LIKE '%sepa%'");
+        $pdo->exec("DELETE FROM gateways WHERE (LOWER(name) LIKE '%bank%' OR LOWER(name) LIKE '%wire%' OR LOWER(name) LIKE '%sepa%' OR LOWER(name) LIKE '%swift%' OR LOWER(code) LIKE '%bank%' OR LOWER(code) LIKE '%wire%' OR LOWER(code) LIKE '%sepa%') AND id NOT IN (SELECT DISTINCT gateway_id FROM funds)");
+        $pdo->exec("UPDATE payout_methods SET status = 0 WHERE LOWER(name) LIKE '%bank%' OR LOWER(name) LIKE '%wire%' OR LOWER(name) LIKE '%sepa%' OR LOWER(name) LIKE '%swift%'");
+        $pdo->exec("DELETE FROM payout_methods WHERE (LOWER(name) LIKE '%bank%' OR LOWER(name) LIKE '%wire%' OR LOWER(name) LIKE '%sepa%' OR LOWER(name) LIKE '%swift%') AND id NOT IN (SELECT DISTINCT method_id FROM payout_logs)");
+        $pdo->prepare("UPDATE faqs SET answer = ? WHERE LOWER(answer) LIKE '%sepa%' OR LOWER(answer) LIKE '%swift%' OR LOWER(answer) LIKE '%bank wire%'")
+            ->execute(['You can fund your account using USDT (TRC20), Bitcoin (BTC), or Ethereum (ETH). Always double-check the selected blockchain network before broadcasting a transfer.']);
 
         // Give demo user a visible referral balance if currently 0
         $pdo->exec("UPDATE users SET referral_balance = 350.00 WHERE email = 'demo@trustedfundsltd.com' AND referral_balance = 0");
@@ -276,6 +294,16 @@ SQL);
         if (!in_array('referral_balance', $uCols, true)) {
             $pdo->exec("ALTER TABLE users ADD COLUMN referral_balance REAL NOT NULL DEFAULT 0.00");
         }
+        if (!in_array('preferred_lang', $uCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN preferred_lang TEXT DEFAULT ''");
+        }
+        $fCols = array_column($pdo->query("PRAGMA table_info(funds)")->fetchAll(), 'name');
+        if (!in_array('proof_image', $fCols, true)) {
+            $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image TEXT DEFAULT ''");
+        }
+        if (!in_array('proof_image_mime', $fCols, true)) {
+            $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image_mime TEXT DEFAULT ''");
+        }
         self::seedBlogsIfEmpty($pdo);
         self::syncCompanySpecs($pdo);
 
@@ -289,6 +317,9 @@ SQL);
         }
         if (!in_array('banner_active', $names, true)) {
             $pdo->exec("ALTER TABLE settings ADD COLUMN banner_active INTEGER NOT NULL DEFAULT 1");
+        }
+        if (!in_array('default_lang', $names, true)) {
+            $pdo->exec("ALTER TABLE settings ADD COLUMN default_lang TEXT NOT NULL DEFAULT 'auto'");
         }
 
         // Seed sample obsidian-and-gold email logs once if empty

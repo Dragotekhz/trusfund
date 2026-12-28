@@ -1,8 +1,8 @@
 <section class="page-banner">
   <div class="container">
-    <span class="eyebrow eyebrow-dark">Research &amp; Briefings</span>
-    <h1>Market Insights &amp; Platform Notes</h1>
-    <p>Crypto basis, G10 macro hedging, and treasury security updates from the <?= e(setting('site_title', 'TrustedFundsLtd')) ?> desk.</p>
+    <span class="eyebrow eyebrow-dark"><?= e(__('Research & Briefings')) ?></span>
+    <h1><?= e(__('Market Insights & Platform Notes')) ?></h1>
+    <p><?= e(__('Crypto basis, G10 macro hedging, and treasury security updates from the')) ?> <?= e(setting('site_title', 'TrustedFundsLtd')) ?> <?= e(__('desk.')) ?></p>
   </div>
 </section>
 
@@ -16,12 +16,12 @@
           </div>
           <div style="padding:22px; display:flex; flex-direction:column; flex:1;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px;">
-              <span class="badge badge-info"><?= e($post['category']) ?></span>
+              <span class="badge badge-info"><?= e(__($post['category'])) ?></span>
               <span class="text-muted"><?= e(date('M j, Y', strtotime($post['created_at'] ?: 'now'))) ?></span>
             </div>
             <h3 style="font-size:1.15rem; margin-bottom:10px;"><?= e($post['title']) ?></h3>
             <p class="text-muted" style="font-size:14px; flex:1; margin:0 0 18px;"><?= e($post['excerpt']) ?></p>
-            <a href="/blog/<?= (int) $post['id'] ?>" class="btn btn-outline btn-sm">Read Article &rarr;</a>
+            <a href="/blog/<?= (int) $post['id'] ?>" class="btn btn-outline btn-sm"><?= e(__('Read Article')) ?> &rarr;</a>
           </div>
         </article>
       <?php endforeach; ?>

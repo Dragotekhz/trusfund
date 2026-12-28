@@ -1,8 +1,8 @@
 <section class="page-banner">
   <div class="container" style="max-width:860px;">
-    <span class="badge badge-info" style="margin-bottom:12px;"><?= e($post['category']) ?></span>
+    <span class="badge badge-info" style="margin-bottom:12px;"><?= e(__($post['category'])) ?></span>
     <h1><?= e($post['title']) ?></h1>
-    <p>Published <?= e(date('F j, Y', strtotime($post['created_at'] ?: 'now'))) ?> &middot; <?= e(setting('site_title', 'TrustedFundsLtd')) ?></p>
+    <p><?= e(__('Published')) ?> <?= e(date('F j, Y', strtotime($post['created_at'] ?: 'now'))) ?> &middot; <?= e(setting('site_title', 'TrustedFundsLtd')) ?></p>
   </div>
 </section>
 
@@ -20,8 +20,8 @@
           <?= e($post['body']) ?>
         </div>
         <div style="margin-top:28px; padding-top:20px; border-top:1px solid var(--border-light); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-          <a href="/blog" class="btn btn-outline btn-sm">&larr; All Articles</a>
-          <a href="/plans" class="btn btn-primary btn-sm">Explore Trading Strategies</a>
+          <a href="/blog" class="btn btn-outline btn-sm">&larr; <?= e(__('All Articles')) ?></a>
+          <a href="/plans" class="btn btn-primary btn-sm"><?= e(__('Explore Trading Strategies')) ?></a>
         </div>
       </div>
     </div>

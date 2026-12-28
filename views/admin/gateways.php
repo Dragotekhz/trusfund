@@ -19,7 +19,7 @@
       </div>
       <div class="form-group">
         <label class="form-label">Deposit Wallet Address / Account</label>
-        <input type="text" name="wallet_address" required class="form-control mono" placeholder="Wallet address or wire instructions">
+        <input type="text" name="wallet_address" required class="form-control mono" placeholder="Crypto wallet address">
       </div>
       <div class="form-row">
         <div class="form-group">

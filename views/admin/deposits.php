@@ -12,7 +12,18 @@
             <td><strong>@<?= e($d['username']) ?></strong><br><span class="text-muted" style="font-size:11.5px;"><?= e(time_ago($d['created_at'])) ?></span></td>
             <td><?= e($d['gateway_name']) ?></td>
             <td class="mono"><strong><?= money($d['amount']) ?></strong></td>
-            <td style="font-size:12.5px; max-width:220px;"><?= e($d['proof_note']) ?><?php if ($d['feedback']): ?><br><span class="text-muted"><?= e($d['feedback']) ?></span><?php endif; ?></td>
+            <td style="font-size:12.5px; max-width:240px;">
+              <?= e($d['proof_note']) ?>
+              <?php if (!empty($d['proof_image'])): ?>
+                <div style="margin-top:6px;">
+                  <a href="/deposits/proof/<?= (int) $d['id'] ?>" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:8px; border:1px solid rgba(148,163,184,0.28); background:rgba(15,23,42,0.04); font-size:11.5px; font-weight:600;">
+                    <img src="/deposits/proof/<?= (int) $d['id'] ?>" alt="Proof" style="width:26px; height:26px; object-fit:cover; border-radius:4px;">
+                    <span>View Screenshot</span>
+                  </a>
+                </div>
+              <?php endif; ?>
+              <?php if ($d['feedback']): ?><br><span class="text-muted"><?= e($d['feedback']) ?></span><?php endif; ?>
+            </td>
             <td><?= status_badge($d['status'], 'fund') ?></td>
             <td>
               <?php if ((int) $d['status'] === 1): ?>

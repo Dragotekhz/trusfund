@@ -76,7 +76,7 @@ function verify_csrf(): void
     $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($token) || empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
         http_response_code(419);
-        flash('error', 'Your session expired. Please submit the form again.');
+        flash('error', __('Your session expired. Please submit the form again.'));
         $ref = $_SERVER['HTTP_REFERER'] ?? '/';
         header('Location: ' . $ref);
         exit;
@@ -139,16 +139,16 @@ function account_code(int|string $userId): string
 function tx_category_label(string $remarks): string
 {
     $r = strtolower($remarks);
-    if (str_contains($r, 'deposit')) return 'Deposit';
+    if (str_contains($r, 'deposit')) return __('Deposit');
     if (str_contains($r, 'withdraw') || str_contains($r, 'payout')) {
-        return str_contains($r, 'yield') ? 'Yield Payout' : 'Withdrawal';
+        return str_contains($r, 'yield') ? __('Yield Payout') : __('Withdrawal');
     }
-    if (str_contains($r, 'allocated') || str_contains($r, 'strategy')) return 'Investment';
-    if (str_contains($r, 'referral')) return 'Referral Bonus';
-    if (str_contains($r, 'transfer')) return 'Internal Transfer';
-    if (str_contains($r, 'principal')) return 'Principal Return';
-    if (str_contains($r, 'bonus')) return 'Bonus';
-    return 'Account Adjustment';
+    if (str_contains($r, 'allocated') || str_contains($r, 'strategy')) return __('Investment');
+    if (str_contains($r, 'referral')) return __('Referral Bonus');
+    if (str_contains($r, 'transfer')) return __('Internal Transfer');
+    if (str_contains($r, 'principal')) return __('Principal Return');
+    if (str_contains($r, 'bonus')) return __('Bonus');
+    return __('Account Adjustment');
 }
 
 function totp_generate_secret(int $length = 16): string
@@ -228,7 +228,7 @@ function require_user(): array
     $user = current_user();
     if (!$user || (int) $user['status'] !== 1) {
         unset($_SESSION['user_id']);
-        flash('error', 'Please sign in to access your portfolio dashboard.');
+        flash('error', __('Please sign in to access your portfolio dashboard.'));
         redirect('/login');
     }
     return $user;
@@ -290,35 +290,35 @@ function status_badge(int|string $status, string $context = 'default'): string
     $s = (int) $status;
     return match ($context) {
         'fund', 'payout' => match ($s) {
-            1 => '<span class="badge badge-pending">Pending</span>',
-            2 => '<span class="badge badge-success">Approved</span>',
-            3 => '<span class="badge badge-danger">Rejected</span>',
-            default => '<span class="badge badge-neutral">Unknown</span>',
+            1 => '<span class="badge badge-pending">' . e(__('Pending')) . '</span>',
+            2 => '<span class="badge badge-success">' . e(__('Approved')) . '</span>',
+            3 => '<span class="badge badge-danger">' . e(__('Rejected')) . '</span>',
+            default => '<span class="badge badge-neutral">' . e(__('Unknown')) . '</span>',
         },
         'investment' => match ($s) {
-            1 => '<span class="badge badge-success">Active</span>',
-            0 => '<span class="badge badge-info">Completed</span>',
-            default => '<span class="badge badge-neutral">Closed</span>',
+            1 => '<span class="badge badge-success">' . e(__('Active')) . '</span>',
+            0 => '<span class="badge badge-info">' . e(__('Completed')) . '</span>',
+            default => '<span class="badge badge-neutral">' . e(__('Closed')) . '</span>',
         },
         'kyc' => match ($s) {
-            1 => '<span class="badge badge-pending">Under Review</span>',
-            2 => '<span class="badge badge-success">Verified</span>',
-            3 => '<span class="badge badge-danger">Rejected</span>',
-            default => '<span class="badge badge-neutral">Not Submitted</span>',
+            1 => '<span class="badge badge-pending">' . e(__('Under Review')) . '</span>',
+            2 => '<span class="badge badge-success">' . e(__('Verified')) . '</span>',
+            3 => '<span class="badge badge-danger">' . e(__('Rejected')) . '</span>',
+            default => '<span class="badge badge-neutral">' . e(__('Not Submitted')) . '</span>',
         },
         'ticket' => match ($s) {
-            0 => '<span class="badge badge-info">Open</span>',
-            1 => '<span class="badge badge-success">Answered</span>',
-            2 => '<span class="badge badge-pending">Customer Reply</span>',
-            3 => '<span class="badge badge-neutral">Closed</span>',
-            default => '<span class="badge badge-neutral">Open</span>',
+            0 => '<span class="badge badge-info">' . e(__('Open')) . '</span>',
+            1 => '<span class="badge badge-success">' . e(__('Answered')) . '</span>',
+            2 => '<span class="badge badge-pending">' . e(__('Customer Reply')) . '</span>',
+            3 => '<span class="badge badge-neutral">' . e(__('Closed')) . '</span>',
+            default => '<span class="badge badge-neutral">' . e(__('Open')) . '</span>',
         },
         'user' => $s === 1
-            ? '<span class="badge badge-success">Active</span>'
-            : '<span class="badge badge-danger">Suspended</span>',
+            ? '<span class="badge badge-success">' . e(__('Active')) . '</span>'
+            : '<span class="badge badge-danger">' . e(__('Suspended')) . '</span>',
         default => $s === 1
-            ? '<span class="badge badge-success">Active</span>'
-            : '<span class="badge badge-neutral">Inactive</span>',
+            ? '<span class="badge badge-success">' . e(__('Active')) . '</span>'
+            : '<span class="badge badge-neutral">' . e(__('Inactive')) . '</span>',
     };
 }
 
@@ -333,16 +333,16 @@ function time_ago(?string $datetime): string
     }
     $diff = time() - $ts;
     if ($diff < 60) {
-        return 'Just now';
+        return __('Just now');
     }
     if ($diff < 3600) {
-        return floor($diff / 60) . 'm ago';
+        return floor($diff / 60) . __('m ago');
     }
     if ($diff < 86400) {
-        return floor($diff / 3600) . 'h ago';
+        return floor($diff / 3600) . __('h ago');
     }
     if ($diff < 604800) {
-        return floor($diff / 86400) . 'd ago';
+        return floor($diff / 86400) . __('d ago');
     }
     return date('M j, Y', $ts);
 }

@@ -6,7 +6,7 @@ $supportPhone = setting('support_phone', '+1 (938) 321-7599');
 $officeAddress = setting('office_address', '30 St Mary Axe, Bishopsgate, London EC3A 8EP, United Kingdom');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= e(current_lang()) ?>" dir="<?= e(lang_dir()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,8 +16,8 @@ $officeAddress = setting('office_address', '30 St Mary Axe, Bishopsgate, London 
 <body class="receipt-page">
 
   <div class="receipt-toolbar" style="max-width:780px;">
-    <a href="/" class="receipt-back">&larr; Back to <?= e($siteTitle) ?></a>
-    <button type="button" class="receipt-print-btn" onclick="window.print()">&#128424; Download / Print Company PDF</button>
+    <a href="/" class="receipt-back">&larr; <?= e(__('Back to')) ?> <?= e($siteTitle) ?></a>
+    <button type="button" class="receipt-print-btn" onclick="window.print()">&#128424; <?= e(__('Download / Print Company PDF')) ?></button>
   </div>
 
   <article class="receipt-card" style="max-width:780px;">

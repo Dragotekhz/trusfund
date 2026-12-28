@@ -60,9 +60,22 @@
         <input type="number" step="0.01" name="joining_bonus" class="form-control mono" value="<?= e($settings['joining_bonus']) ?>">
       </div>
     </div>
-    <div class="form-group">
-      <label class="form-label">Payout Days</label>
-      <input type="text" name="payout_days" class="form-control" value="<?= e($settings['payout_days']) ?>">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Payout Days</label>
+        <input type="text" name="payout_days" class="form-control" value="<?= e($settings['payout_days']) ?>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Default Site Language</label>
+        <select name="default_lang" class="form-control">
+          <option value="auto" <?= ($settings['default_lang'] ?? 'auto') === 'auto' ? 'selected' : '' ?>>Auto-detect Browser Language (Fallback: EN)</option>
+          <?php foreach (available_languages() as $code => $langInfo): ?>
+            <option value="<?= e($code) ?>" <?= ($settings['default_lang'] ?? 'auto') === $code ? 'selected' : '' ?>>
+              <?= e($langInfo['native']) ?> (<?= e($langInfo['name']) ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
     </div>
     <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;">
       <label><input type="checkbox" name="joining_bonus_enabled" value="1" <?= (int) $settings['joining_bonus_enabled'] === 1 ? 'checked' : '' ?>> Enable Joining Bonus</label>

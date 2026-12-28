@@ -23,6 +23,7 @@ session_start();
 
 require_once __DIR__ . '/../app/Database.php';
 require_once __DIR__ . '/../app/helpers.php';
+require_once __DIR__ . '/../app/i18n.php';
 require_once __DIR__ . '/../app/Mailer.php';
 
 use App\Database;
@@ -35,6 +36,10 @@ $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = $path !== '/' ? rtrim($path, '/') : '/';
 
+if ($method === 'GET' && !empty($_GET['lang']) && is_string($_GET['lang'])) {
+    set_current_lang($_GET['lang']);
+}
+
 $match = static function (string $pattern, string $current): ?array {
     $regex = '#^' . preg_replace('#\{([a-zA-Z0-9_]+)\}#', '(?P<$1>[0-9]+)', $pattern) . '$#';
     if (preg_match($regex, $current, $m)) {
@@ -42,6 +47,21 @@ $match = static function (string $pattern, string $current): ?array {
     }
     return null;
 };
+
+// Language switcher endpoint
+if ($method === 'GET' && preg_match('#^/lang/([a-zA-Z]{2})$#', $path, $lm)) {
+    set_current_lang($lm[1]);
+    $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '/');
+    $target = '/';
+    if ($ref !== '') {
+        $parsed = parse_url($ref);
+        $curHost = $_SERVER['HTTP_HOST'] ?? '';
+        if (empty($parsed['host']) || $parsed['host'] === $curHost) {
+            $target = ($parsed['path'] ?? '/') . (!empty($parsed['query']) ? '?' . $parsed['query'] : '');
+        }
+    }
+    redirect($target);
+}
 
 // ---------------- PUBLIC ROUTES ----------------
 
@@ -150,14 +170,14 @@ if ($method === 'POST' && $path === '/contact') {
     $message = trim((string) ($_POST['message'] ?? ''));
     if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $subject === '' || $message === '') {
         save_old($_POST);
-        flash('error', 'Please complete all contact form fields with a valid email address.');
+        flash('error', __('Please complete all contact form fields with a valid email address.'));
         redirect('/contact');
     }
     Database::query(
         'INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)',
         [$name, $email, $subject, $message, date('Y-m-d H:i:s')]
     );
-    flash('success', 'Thank you for contacting TrustedFundsLtd. Our team has received your inquiry.');
+    flash('success', __('Thank you for contacting TrustedFundsLtd. Our team has received your inquiry.'));
     redirect('/contact');
 }
 
@@ -165,14 +185,14 @@ if ($method === 'POST' && $path === '/subscribe') {
     verify_csrf();
     $email = trim((string) ($_POST['email'] ?? ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        flash('error', 'Please enter a valid email address to subscribe.');
+        flash('error', __('Please enter a valid email address to subscribe.'));
         redirect($_SERVER['HTTP_REFERER'] ?? '/');
     }
     $exists = Database::scalar('SELECT COUNT(*) FROM subscribers WHERE email = ?', [$email]);
     if (!$exists) {
         Database::query('INSERT INTO subscribers (email, created_at) VALUES (?, ?)', [$email, date('Y-m-d H:i:s')]);
     }
-    flash('success', 'Subscribed to weekly market briefings from trustedfundsltd.com.');
+    flash('success', __('Subscribed to weekly market briefings from trustedfundsltd.com.'));
     redirect($_SERVER['HTTP_REFERER'] ?? '/');
 }
 
@@ -223,11 +243,11 @@ if ($method === 'POST' && $path === '/login') {
     );
     if (!$user || !password_verify($password, $user['password'])) {
         save_old($_POST);
-        flash('error', 'Invalid email/username or password.');
+        flash('error', __('Invalid email/username or password.'));
         redirect('/login');
     }
     if ((int) $user['status'] !== 1) {
-        flash('error', 'Your account is currently suspended. Please contact support.');
+        flash('error', __('Your account is currently suspended. Please contact support.'));
         redirect('/login');
     }
     if ((int) $user['two_fa'] === 1 && !empty($user['two_fa_secret'])) {
@@ -237,7 +257,7 @@ if ($method === 'POST' && $path === '/login') {
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $user['id'];
     Database::query('UPDATE users SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $user['id']]);
-    flash('success', 'Welcome back, ' . $user['firstname'] . '!');
+    flash('success', __('Welcome back, :name!', ['name' => $user['firstname']]));
     redirect('/dashboard');
 }
 
@@ -561,18 +581,58 @@ if ($method === 'POST' && $path === '/dashboard/deposit') {
     $proof = trim((string) ($_POST['proof_note'] ?? ''));
 
     $gw = Database::fetch('SELECT * FROM gateways WHERE id = ? AND status = 1', [$gwId]);
-    if (!$gw || $amount < (float) $gw['min_amount'] || $amount > (float) $gw['max_amount'] || $proof === '') {
-        flash('error', 'Please select a valid rail, amount within range, and include your transaction reference.');
+    if (!$gw || $amount < (float) $gw['min_amount'] || $amount > (float) $gw['max_amount']) {
+        flash('error', __('Please select a valid payment network and enter an amount within the allowed limits.'));
         redirect('/dashboard/deposit');
     }
+
+    // Require & validate payment proof screenshot
+    $file = $_FILES['proof_image'] ?? null;
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+        flash('error', __('Please upload a screenshot of your payment (proof of payment) before submitting.'));
+        redirect('/dashboard/deposit');
+    }
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0 || $size > 5 * 1024 * 1024) {
+        flash('error', __('Payment screenshot must be under 5 MB.'));
+        redirect('/dashboard/deposit');
+    }
+    $tmp = (string) $file['tmp_name'];
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $mime = (string) finfo_file($finfo, $tmp);
+            finfo_close($finfo);
+        }
+    }
+    if ($mime === '' && function_exists('getimagesize')) {
+        $info = @getimagesize($tmp);
+        $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
+    }
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!in_array($mime, $allowedMimes, true)) {
+        flash('error', __('Invalid screenshot format. Please upload a PNG, JPG, or WEBP image.'));
+        redirect('/dashboard/deposit');
+    }
+    $rawBytes = file_get_contents($tmp);
+    if ($rawBytes === false || $rawBytes === '') {
+        flash('error', __('Unable to read the uploaded screenshot. Please try again.'));
+        redirect('/dashboard/deposit');
+    }
+    $proofImageB64 = base64_encode($rawBytes);
+    if ($proof === '') {
+        $proof = 'Payment screenshot attached';
+    }
+
     $charge = round((float) $gw['fixed_charge'] + ($amount * (float) $gw['percent_charge'] / 100), 2);
     $final = round($amount + $charge, 2);
     $now = date('Y-m-d H:i:s');
     $trx = trx_code('TFLDEP');
     Database::query(
-        'INSERT INTO funds (user_id, gateway_id, amount, charge, final_amount, proof_note, trx_id, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-        [$user['id'], $gw['id'], $amount, $charge, $final, $proof, $trx, $now, $now]
+        'INSERT INTO funds (user_id, gateway_id, amount, charge, final_amount, proof_note, proof_image, proof_image_mime, trx_id, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+        [$user['id'], $gw['id'], $amount, $charge, $final, $proof, $proofImageB64, $mime, $trx, $now, $now]
     );
     Mailer::send(
         (int) $user['id'],
@@ -588,8 +648,39 @@ if ($method === 'POST' && $path === '/dashboard/deposit') {
             'Transaction Status' => 'Pending verification',
         ]
     );
-    flash('success', 'Deposit request submitted and awaiting treasury verification.');
+    flash('success', __('Deposit request and proof of payment submitted. Awaiting treasury verification.'));
     redirect('/dashboard/deposit');
+}
+
+if ($method === 'GET' && ($m = $match('/deposits/proof/{id}', $path))) {
+    $admin = current_admin();
+    $user = current_user();
+    if (!$admin && !$user) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    $fund = Database::fetch('SELECT id, user_id, proof_image, proof_image_mime FROM funds WHERE id = ?', [(int) $m['id']]);
+    if (!$fund || empty($fund['proof_image'])) {
+        http_response_code(404);
+        exit('Not found');
+    }
+    if (!$admin && (int) $fund['user_id'] !== (int) $user['id']) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    $mime = in_array($fund['proof_image_mime'], ['image/jpeg', 'image/png', 'image/webp'], true)
+        ? $fund['proof_image_mime']
+        : 'image/png';
+    $binary = base64_decode((string) $fund['proof_image'], true);
+    if ($binary === false) {
+        http_response_code(404);
+        exit('Not found');
+    }
+    header('Content-Type: ' . $mime);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=86400');
+    echo $binary;
+    exit;
 }
 
 if ($method === 'GET' && $path === '/dashboard/withdraw') {
@@ -1825,8 +1916,13 @@ if ($method === 'GET' && $path === '/admin/settings') {
 if ($method === 'POST' && $path === '/admin/settings') {
     verify_csrf();
     require_admin();
+    $langs = array_keys(available_languages());
+    $defLang = (string) ($_POST['default_lang'] ?? 'auto');
+    if ($defLang !== 'auto' && !in_array($defLang, $langs, true)) {
+        $defLang = 'auto';
+    }
     Database::query(
-        'UPDATE settings SET site_title=?, site_domain=?, tagline=?, support_email=?, support_phone=?, office_address=?, currency=?, currency_symbol=?, min_transfer=?, max_transfer=?, transfer_charge=?, joining_bonus=?, payout_days=?, joining_bonus_enabled=?, investment_commission=?, registration_enabled=?, updated_at=? WHERE id = 1',
+        'UPDATE settings SET site_title=?, site_domain=?, tagline=?, support_email=?, support_phone=?, office_address=?, currency=?, currency_symbol=?, min_transfer=?, max_transfer=?, transfer_charge=?, joining_bonus=?, payout_days=?, default_lang=?, joining_bonus_enabled=?, investment_commission=?, registration_enabled=?, updated_at=? WHERE id = 1',
         [
             trim((string) ($_POST['site_title'] ?? 'TrustedFundsLtd')),
             trim((string) ($_POST['site_domain'] ?? 'trustedfundsltd.com')),
@@ -1841,6 +1937,7 @@ if ($method === 'POST' && $path === '/admin/settings') {
             (float) ($_POST['transfer_charge'] ?? 0.5),
             (float) ($_POST['joining_bonus'] ?? 0),
             trim((string) ($_POST['payout_days'] ?? 'Mon,Tue,Wed,Thu,Fri,Sat,Sun')),
+            $defLang,
             isset($_POST['joining_bonus_enabled']) ? 1 : 0,
             isset($_POST['investment_commission']) ? 1 : 0,
             isset($_POST['registration_enabled']) ? 1 : 0,

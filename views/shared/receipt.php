@@ -13,7 +13,7 @@ $siteTitle = setting('site_title', 'TrustedFundsLtd');
 $supportEmail = setting('support_email', 'support@trustedfundsltd.com');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= e(current_lang()) ?>" dir="<?= e(lang_dir()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,8 +23,8 @@ $supportEmail = setting('support_email', 'support@trustedfundsltd.com');
 <body class="receipt-page">
 
   <div class="receipt-toolbar">
-    <a href="<?= e($backUrl) ?>" class="receipt-back">&larr; Back</a>
-    <button type="button" class="receipt-print-btn" onclick="window.print()">&#128424; Print / save as PDF</button>
+    <a href="<?= e($backUrl) ?>" class="receipt-back">&larr; <?= e(__('Back')) ?></a>
+    <button type="button" class="receipt-print-btn" onclick="window.print()">&#128424; <?= e(__('Print / save as PDF')) ?></button>
   </div>
 
   <article class="receipt-card">

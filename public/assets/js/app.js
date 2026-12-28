@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       const prev = btn.textContent;
-      btn.textContent = 'Copied!';
+      btn.textContent = btn.dataset.copiedLabel || 'Copied!';
       setTimeout(() => { btn.textContent = prev; }, 1600);
     });
   });
@@ -208,5 +208,88 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     gwSelect.addEventListener('change', updateGw);
     updateGw();
+  }
+
+  // Deposit proof screenshot live preview
+  const proofInput = document.querySelector('#proof-image-input');
+  const proofEmpty = document.querySelector('#proof-empty-state');
+  const proofWrap = document.querySelector('#proof-preview-wrap');
+  const proofImg = document.querySelector('#proof-preview-img');
+  const proofName = document.querySelector('#proof-preview-name');
+  const proofDropzone = document.querySelector('#proof-dropzone');
+  if (proofInput && proofEmpty && proofWrap && proofImg && proofName) {
+    const showProofFile = (file) => {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        proofImg.src = String(ev.target?.result || '');
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        proofName.textContent = `${file.name} (${kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB'})`;
+        proofEmpty.hidden = true;
+        proofWrap.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    };
+    proofInput.addEventListener('change', () => {
+      if (proofInput.files && proofInput.files[0]) {
+        showProofFile(proofInput.files[0]);
+      }
+    });
+    if (proofDropzone) {
+      ['dragenter', 'dragover'].forEach((evName) => {
+        proofDropzone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          proofDropzone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evName) => {
+        proofDropzone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          proofDropzone.classList.remove('is-dragover');
+        });
+      });
+      proofDropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files[0]) {
+          const dt = new DataTransfer();
+          dt.items.add(files[0]);
+          proofInput.files = dt.files;
+          showProofFile(files[0]);
+        }
+      });
+    }
+  }
+
+  // Multi-language dropdown switcher
+  const langSwitchers = Array.from(document.querySelectorAll('[data-lang-switcher]'));
+  if (langSwitchers.length) {
+    const closeAllLangs = () => {
+      langSwitchers.forEach((sw) => {
+        sw.classList.remove('open');
+        const btn = sw.querySelector('[data-lang-toggle]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    };
+    langSwitchers.forEach((sw) => {
+      const btn = sw.querySelector('[data-lang-toggle]');
+      if (!btn) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !sw.classList.contains('open');
+        closeAllLangs();
+        if (willOpen) {
+          sw.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!langSwitchers.some((sw) => sw.contains(e.target))) {
+        closeAllLangs();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllLangs();
+    });
   }
 });

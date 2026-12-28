@@ -1,13 +1,13 @@
 <div class="card" style="margin-bottom:22px;">
   <div class="panel-header" style="margin-bottom:4px;">
-    <h3 style="color:#fff;">Email &amp; Account Notifications</h3>
-    <span class="badge badge-info"><?= count($emails) ?> message(s)</span>
+    <h3 style="color:#fff;"><?= e(__('Email & Account Notifications')) ?></h3>
+    <span class="badge badge-info"><?= count($emails) ?> <?= e(__('message(s)')) ?></span>
   </div>
-  <p class="text-muted" style="font-size:13.5px; margin:0;">View every branded email notification generated for your <?= e(setting('site_domain', 'trustedfundsltd.com')) ?> account.</p>
+  <p class="text-muted" style="font-size:13.5px; margin:0;"><?= e(__('View every branded email notification generated for your')) ?> <?= e(setting('site_domain', 'trustedfundsltd.com')) ?> <?= e(__('account.')) ?></p>
 </div>
 
 <?php if (!$emails): ?>
-  <div class="card text-center text-muted">No notifications have been sent yet.</div>
+  <div class="card text-center text-muted"><?= e(__('No notifications have been sent yet.')) ?></div>
 <?php else: ?>
   <div class="grid-2" style="align-items:start;">
     <div class="card" style="padding:14px;">
@@ -31,7 +31,7 @@
         <div style="padding:14px 18px; border-bottom:1px solid rgba(148,163,184,0.14); display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong style="color:#fff; font-size:14.5px; display:block;"><?= e($selected['subject']) ?></strong>
-            <span class="text-muted" style="font-size:12px;">To: <?= e($selected['recipient_email']) ?> &middot; <?= e($selected['created_at']) ?></span>
+            <span class="text-muted" style="font-size:12px;"><?= e(__('To')) ?>: <?= e($selected['recipient_email']) ?> &middot; <?= e($selected['created_at']) ?></span>
           </div>
         </div>
         <iframe title="Email preview" sandbox="allow-same-origin" style="width:100%; height:560px; border:0; background:#050505;" srcdoc="<?= e($selected['body_html']) ?>"></iframe>

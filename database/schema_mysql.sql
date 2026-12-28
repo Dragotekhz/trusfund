@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS `settings` (
   `banner_title` VARCHAR(120) NOT NULL DEFAULT 'Notification',
   `banner_message` TEXT NULL,
   `banner_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `default_lang` VARCHAR(10) NOT NULL DEFAULT 'auto',
   `updated_at` DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `wallet_eth` VARCHAR(150) DEFAULT '',
   `two_fa` TINYINT(1) NOT NULL DEFAULT 0,
   `two_fa_secret` VARCHAR(64) DEFAULT '',
+  `preferred_lang` VARCHAR(10) NOT NULL DEFAULT '',
   `password` VARCHAR(255) NOT NULL,
   `last_login` DATETIME NULL,
   `created_at` DATETIME NULL,
@@ -149,6 +151,8 @@ CREATE TABLE IF NOT EXISTS `funds` (
   `charge` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `final_amount` DECIMAL(14,2) NOT NULL,
   `proof_note` TEXT NULL,
+  `proof_image` MEDIUMTEXT NULL,
+  `proof_image_mime` VARCHAR(64) DEFAULT '',
   `feedback` TEXT NULL,
   `trx_id` VARCHAR(40) NOT NULL,
   `status` TINYINT(1) NOT NULL DEFAULT 1,
