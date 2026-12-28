@@ -52,6 +52,23 @@ function url(string $path = '/'): string
     return $base . '/' . ltrim($path, '/');
 }
 
+function abs_url(string $path = '/'): string
+{
+    $base = rtrim((string) app_config('app_url', ''), '/');
+    if ($base === '' || str_contains($base, 'localhost')) {
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? setting('site_domain', 'trustedfundsltd.com'));
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            ? 'https'
+            : 'https';
+        $base = $proto . '://' . $host;
+    }
+    if ($path === '' || $path === '/') {
+        return $base . '/';
+    }
+    return $base . '/' . ltrim($path, '/');
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . (str_starts_with($path, 'http') ? $path : '/' . ltrim($path, '/')));

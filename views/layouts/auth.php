@@ -8,10 +8,12 @@
   <link rel="icon" type="image/jpeg" href="/assets/img/og-icon.jpg">
   <link rel="apple-touch-icon" href="/assets/img/og-icon.jpg">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="<?= e(abs_url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
   <meta property="og:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
-  <meta property="og:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
+  <meta property="og:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
+  <meta property="og:image:secure_url" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
+  <meta name="twitter:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>

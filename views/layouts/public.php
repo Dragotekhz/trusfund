@@ -12,8 +12,9 @@
   <meta property="og:site_name" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?>">
   <meta property="og:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
   <meta property="og:description" content="<?= e(__('Simple, transparent investment plans settled in USDT, Bitcoin, and Ethereum with instant receipts and tracking.')) ?>">
-  <meta property="og:url" content="<?= e(url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
-  <meta property="og:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
+  <meta property="og:url" content="<?= e(abs_url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
+  <meta property="og:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
+  <meta property="og:image:secure_url" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
@@ -21,7 +22,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
   <meta name="twitter:description" content="<?= e(__('Simple, transparent investment plans settled in USDT, Bitcoin, and Ethereum.')) ?>">
-  <meta name="twitter:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
+  <meta name="twitter:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body class="has-bottom-nav">
