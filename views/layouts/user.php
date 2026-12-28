@@ -9,6 +9,9 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e(__($title ?? 'Command Center')) ?> — <?= e(setting('site_title', 'TrustedFundsLtd')) ?></title>
+  <meta name="theme-color" content="#071324">
+  <link rel="icon" type="image/jpeg" href="/assets/img/og-icon.jpg">
+  <link rel="apple-touch-icon" href="/assets/img/og-icon.jpg">
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body class="has-bottom-nav">

@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e(__($title ?? 'Account Access')) ?> — <?= e(setting('site_title', 'TrustedFundsLtd')) ?></title>
+  <meta name="theme-color" content="#071324">
+  <link rel="icon" type="image/jpeg" href="/assets/img/og-icon.jpg">
+  <link rel="apple-touch-icon" href="/assets/img/og-icon.jpg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
+  <meta property="og:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="<?= e(url('/assets/img/og-icon.jpg')) ?>">
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
