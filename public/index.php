@@ -404,8 +404,19 @@ if ($method === 'POST' && $path === '/register') {
         [
             'Account ID' => account_code($newUserId),
             'Username' => $username,
-            'Joining Bonus' => money($bonus),
             'Account Status' => 'Active',
+        ]
+    );
+    Mailer::notifyAdmin(
+        'New Client Registered — @' . $username,
+        'A new user has registered on TrustedFundsLtd.',
+        'Below are the details of the newly registered client account.',
+        [
+            'Name' => $first . ' ' . $last,
+            'Username' => '@' . $username,
+            'Email' => $email,
+            'Country' => $country,
+            'Admin Panel' => abs_url('/admin/users/' . $newUserId),
         ]
     );
 
@@ -634,6 +645,7 @@ if ($method === 'POST' && $path === '/dashboard/deposit') {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
         [$user['id'], $gw['id'], $amount, $charge, $final, $proof, $proofImageB64, $mime, $trx, $now, $now]
     );
+    $newFundId = Database::lastId();
     Mailer::send(
         (int) $user['id'],
         $user['email'],
@@ -646,6 +658,21 @@ if ($method === 'POST' && $path === '/dashboard/deposit') {
             'Amount' => money($amount),
             'Payment Rail' => $gw['name'],
             'Transaction Status' => 'Pending verification',
+        ]
+    );
+    Mailer::notifyAdmin(
+        'New Deposit Submitted — ' . money($amount) . ' (' . $trx . ')',
+        'A client submitted a new deposit request with payment proof.',
+        'Please review the uploaded screenshot and approve or reject in the Admin Panel.',
+        [
+            'Client' => $user['firstname'] . ' ' . $user['lastname'] . ' (@' . $user['username'] . ')',
+            'Email' => $user['email'],
+            'Amount' => money($amount),
+            'Network' => $gw['name'],
+            'Reference / Note' => $proof,
+            'Transaction ID' => $trx,
+            'Review Deposits' => abs_url('/admin/deposits'),
+            'Proof Screenshot' => abs_url('/deposits/proof/' . $newFundId),
         ]
     );
     flash('success', __('Deposit request and proof of payment submitted. Awaiting treasury verification.'));
@@ -750,6 +777,20 @@ if ($method === 'POST' && $path === '/dashboard/withdraw') {
                 'Amount' => money($amount),
                 'Net Payout' => money($net),
                 'Transaction Status' => 'Pending approval',
+            ]
+        );
+        Mailer::notifyAdmin(
+            'New Withdrawal Request — ' . money($amount) . ' (' . $trx . ')',
+            'A client has submitted a withdrawal request.',
+            'Please review and approve or reject in the Admin Panel.',
+            [
+                'Client' => $user['firstname'] . ' ' . $user['lastname'] . ' (@' . $user['username'] . ')',
+                'Email' => $user['email'],
+                'Method' => $pm['name'],
+                'Destination' => $dest,
+                'Gross Amount' => money($amount),
+                'Net Payout' => money($net),
+                'Review Payouts' => abs_url('/admin/payouts'),
             ]
         );
     });
@@ -935,6 +976,17 @@ if ($method === 'POST' && $path === '/dashboard/kyc') {
         'Your compliance submission is currently under review by our verification desk.',
         ['Verification Type' => ucfirst($type), 'Document' => $docType, 'Status' => 'Under Review']
     );
+    Mailer::notifyAdmin(
+        'New KYC Submission — @' . $user['username'],
+        'A client submitted identity/address verification documents.',
+        'Please review in the Admin Panel.',
+        [
+            'Client' => $user['firstname'] . ' ' . $user['lastname'] . ' (@' . $user['username'] . ')',
+            'Type' => ucfirst($type),
+            'Document' => $docType . ' (' . $docNum . ')',
+            'Review KYC' => abs_url('/admin/kyc'),
+        ]
+    );
     flash('success', 'Verification submitted for compliance review.');
     redirect('/dashboard/kyc');
 }
@@ -973,6 +1025,18 @@ if ($method === 'POST' && $path === '/dashboard/support') {
         'Our support desk has received your inquiry.',
         'We have logged your support ticket and will respond shortly.',
         ['Ticket Code' => $code, 'Subject' => $subject, 'Priority' => $priority]
+    );
+    Mailer::notifyAdmin(
+        'New Support Ticket — ' . $code . ' (' . $priority . ')',
+        'A client opened a new support ticket.',
+        $message,
+        [
+            'Client' => $user['firstname'] . ' ' . $user['lastname'] . ' (@' . $user['username'] . ')',
+            'Email' => $user['email'],
+            'Ticket Code' => $code,
+            'Subject' => $subject,
+            'Open Ticket' => abs_url('/admin/tickets/' . $tid),
+        ]
     );
     flash('success', 'Support ticket ' . $code . ' created.');
     redirect('/dashboard/support/' . $tid);

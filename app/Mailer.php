@@ -220,4 +220,34 @@ HTML;
         }
         return [];
     }
+
+    /**
+     * Notify platform administrators of key client events (registration, deposits, withdrawals, KYC, tickets).
+     */
+    public static function notifyAdmin(string $subject, string $intro, string $bodyText, array $details = []): void
+    {
+        $recipients = [];
+        $supportEmail = strtolower(trim((string) setting('support_email', 'support@trustedfundsltd.com')));
+        if (filter_var($supportEmail, FILTER_VALIDATE_EMAIL)) {
+            $recipients[$supportEmail] = true;
+        }
+        $envAlert = strtolower(trim((string) (getenv('ADMIN_ALERT_EMAIL') ?: '')));
+        if ($envAlert !== '' && filter_var($envAlert, FILTER_VALIDATE_EMAIL)) {
+            $recipients[$envAlert] = true;
+        }
+        try {
+            $admins = Database::fetchAll('SELECT email FROM admins WHERE status = 1');
+            foreach ($admins as $a) {
+                $em = strtolower(trim((string) ($a['email'] ?? '')));
+                if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL)) {
+                    $recipients[$em] = true;
+                }
+            }
+        } catch (\Throwable) {
+            // Ignore if table unavailable
+        }
+        foreach (array_keys($recipients) as $toEmail) {
+            self::send(null, $toEmail, 'Admin', $subject, $intro, $bodyText, $details);
+        }
+    }
 }
