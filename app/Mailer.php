@@ -115,8 +115,17 @@ HTML;
 
         if ($apiKey !== '') {
             $fromName = (string) ($cfg['from_name'] ?? 'TrustedFundsLtd');
-            $fromAddr = (string) ($cfg['from_address'] ?? 'noreply@trustedfundsltd.com');
-            $status = self::dispatchResend($apiKey, "{$fromName} <{$fromAddr}>", $toEmail, $subject, $html);
+            $fromAddr = (string) ($cfg['from_address'] ?? 'support@trustedfundsltd.com');
+            $replyTo = (string) setting('support_email', $fromAddr);
+            $plainText = "Hello {$recipientName},\n\n{$intro}\n\n{$bodyText}\n";
+            if ($details) {
+                $plainText .= "\n";
+                foreach ($details as $label => $value) {
+                    $plainText .= "{$label}: {$value}\n";
+                }
+            }
+            $plainText .= "\nQuestions? Reply to {$replyTo}\n\nSincerely,\nTrustedFundsLtd Operations Desk";
+            $status = self::dispatchResend($apiKey, "{$fromName} <{$fromAddr}>", $toEmail, $subject, $html, $plainText, $replyTo);
         }
 
         Database::query(
@@ -128,18 +137,25 @@ HTML;
         return Database::lastId();
     }
 
-    private static function dispatchResend(string $apiKey, string $from, string $to, string $subject, string $html): string
+    private static function dispatchResend(string $apiKey, string $from, string $to, string $subject, string $html, string $plainText = '', string $replyTo = ''): string
     {
         if (!function_exists('curl_init')) {
             return 'Resend Skipped (cURL unavailable)';
         }
 
-        $payload = json_encode([
+        $data = [
             'from' => $from,
             'to' => [$to],
             'subject' => $subject,
             'html' => $html,
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        ];
+        if ($plainText !== '') {
+            $data['text'] = $plainText;
+        }
+        if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+            $data['reply_to'] = $replyTo;
+        }
+        $payload = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         $ch = curl_init('https://api.resend.com/emails');
         curl_setopt_array($ch, [
