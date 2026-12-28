@@ -2211,3 +2211,111 @@ input[type="range"].range-slider {
 .progress > span {
   background: linear-gradient(90deg, #2563eb, #00b884, #ecc86e);
 }
+
+/* Beginner-Friendly Quick Actions & 3-Step Checklist */
+.cc-stat-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+.qa-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.qa-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(13, 27, 46, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #fff;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.qa-tile img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.qa-tile strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+}
+.qa-tile span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.qa-tile:hover {
+  transform: translateY(-4px);
+  background: rgba(19, 40, 68, 0.88);
+  box-shadow: 0 16px 34px rgba(2, 8, 18, 0.35);
+}
+.qa-tile--deposit:hover { border-color: rgba(52, 211, 153, 0.55); }
+.qa-tile--invest:hover { border-color: rgba(96, 165, 250, 0.55); }
+.qa-tile--withdraw:hover { border-color: rgba(236, 200, 110, 0.55); }
+.qa-tile--refer:hover { border-color: rgba(165, 180, 252, 0.55); }
+
+.qs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.qs-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 15px;
+  border-radius: 14px;
+  background: rgba(7, 19, 36, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.qs-step:hover {
+  transform: translateY(-3px);
+  border-color: rgba(236, 200, 110, 0.45);
+  background: rgba(13, 32, 56, 0.78);
+}
+.qs-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 13px;
+  background: rgba(37, 99, 235, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+.qs-step.is-done {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+.qs-step.is-done .qs-num {
+  background: rgba(0, 184, 132, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+}
+.qs-step strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+  margin-bottom: 3px;
+}
+.qs-step p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+@media (max-width: 960px) {
+  .qa-grid { grid-template-columns: repeat(2, 1fr); }
+  .qs-grid { grid-template-columns: 1fr; }
+}
