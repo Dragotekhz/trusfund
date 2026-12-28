@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e(__($title ?? setting('site_title', 'TrustedFundsLtd'))) ?> — <?= e(setting('site_domain', 'trustedfundsltd.com')) ?></title>
-  <meta name="description" content="<?= e(__('Invest in structured crypto, agriculture, real estate, gold, and savings plans with transparent reporting and instant payouts.')) ?>">
+  <meta name="description" content="<?= e(__('Invest in Bitcoin, Ethereum, S&P 500 tech stocks, gold, and NASDAQ blue-chip portfolios with transparent reporting and instant payouts.')) ?>">
   <meta name="theme-color" content="#071324">
   <link rel="icon" type="image/jpeg" href="/assets/img/og-icon.jpg">
   <link rel="apple-touch-icon" href="/assets/img/og-icon.jpg">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?>">
-  <meta property="og:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
+  <meta property="og:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Tech Stocks, Gold & Equities')) ?>">
   <meta property="og:description" content="<?= e(__('Simple, transparent investment plans settled in USDT, Bitcoin, and Ethereum with instant receipts and tracking.')) ?>">
   <meta property="og:url" content="<?= e(abs_url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')) ?>">
   <meta property="og:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?>">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Agriculture, Real Estate & Gold')) ?>">
+  <meta name="twitter:title" content="<?= e(setting('site_title', 'TrustedFundsLtd')) ?> - <?= e(__('Invest in Crypto, Tech Stocks, Gold & Equities')) ?>">
   <meta name="twitter:description" content="<?= e(__('Simple, transparent investment plans settled in USDT, Bitcoin, and Ethereum.')) ?>">
   <meta name="twitter:image" content="<?= e(abs_url('/assets/img/og-icon.jpg')) ?>">
   <link rel="stylesheet" href="/assets/css/app.css">

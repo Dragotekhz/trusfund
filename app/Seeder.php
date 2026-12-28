@@ -414,13 +414,13 @@ SQL;
         ]);
         $amaraId = (int) $pdo->lastInsertId();
 
-        // Investment Plans
+        // Investment Plans (Crypto & Global Stock Indices)
         $plans = [
-            ['Beginner Plan', 'Entry Tier', '12 Days Reading', 'Structured entry allocation designed for new investors seeking steady daily returns over a 12-day cycle.', 100, 600, 2.50, 'Daily', 24, 12, 1, 0, 0],
-            ['Agriculture Plan', 'Growth', '28 Days Reading', 'Agri-commodity and sustainable supply-chain allocation delivering 2.7% daily ROI over 28 days.', 1000, 6000, 2.70, 'Daily', 24, 28, 1, 0, 1],
-            ['Real Estate Plan', 'Most Popular', '30 Days Reading', 'Commercial & residential property-backed yield mandate targeting 8.6% daily ROI across 30 days.', 15000, 60000, 8.60, 'Daily', 24, 30, 1, 0, 1],
-            ['Gold Plan', 'Precious Metals', '31 Days Reading', 'Physical bullion and precious metals liquidity mandate delivering 10.5% daily ROI over 31 days.', 20000, 80000, 10.50, 'Daily', 24, 31, 1, 0, 0],
-            ['Savings Plan', 'Yearly / 90D', '90 Days / Yearly', 'High-conviction long-term treasury savings mandate engineered for 15.5% daily ROI over 90 days.', 50000, 100000, 15.50, 'Daily', 24, 90, 1, 0, 0],
+            ['Bitcoin Spot Core', 'Crypto', 'BTC · Digital Assets', 'Direct Bitcoin (BTC) market allocation delivering 2.5% daily returns over a 12-day cycle.', 100, 600, 2.50, 'Daily', 24, 12, 1, 0, 0],
+            ['Ethereum & DeFi Yield', 'Popular', 'ETH · Digital Assets', 'Ethereum (ETH) and decentralized liquidity allocation delivering 2.7% daily returns over 28 days.', 1000, 6000, 2.70, 'Daily', 24, 28, 1, 0, 1],
+            ['S&P 500 Tech Equity', 'Most Popular', 'SPX · Global Stocks', 'Large-cap U.S. technology and S&P 500 equity portfolio targeting 8.6% daily returns across 30 days.', 15000, 60000, 8.60, 'Daily', 24, 30, 1, 0, 1],
+            ['Gold & Commodities Index', 'Precious Metals', 'XAU · Commodities', 'Physical gold bullion and macro commodities portfolio delivering 10.5% daily returns over 31 days.', 20000, 80000, 10.50, 'Daily', 24, 31, 1, 0, 0],
+            ['NASDAQ Blue-Chip Reserve', 'Flagship', 'NDX · Global Equities', 'Long-term blue-chip NASDAQ & multi-asset equity reserve engineered for 15.5% daily returns over 90 days.', 50000, 100000, 15.50, 'Daily', 24, 90, 1, 0, 0],
         ];
         $stmtPlan = $pdo->prepare(
             'INSERT INTO plans (name, badge, strategy_tag, description, minimum_amount, maximum_amount, profit_rate, interval_label, interval_hours, maturity, is_capital_back, is_lifetime, featured, status, created_at)
