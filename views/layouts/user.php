@@ -82,6 +82,15 @@ $emailCount = $user ? (int) \App\Database::scalar('SELECT COUNT(*) FROM email_lo
     </header>
 
     <main class="app-content">
+      <?php if (!empty($_SESSION['impersonating_admin']) && current_admin()): ?>
+        <div class="alert alert-info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:rgba(37,99,235,0.18); border-color:rgba(96,165,250,0.4); color:#eff6ff;">
+          <span>Viewing as client <strong>@<?= e($user['username'] ?? '') ?></strong> (Admin Impersonation Mode)</span>
+          <form action="/admin/impersonate/exit" method="post" class="inline-form">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-primary btn-sm">Return to Admin Panel &rarr;</button>
+          </form>
+        </div>
+      <?php endif; ?>
       <?php foreach (pull_flashes() as $flash): ?>
         <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
       <?php endforeach; ?>

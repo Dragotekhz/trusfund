@@ -20,6 +20,10 @@
             <td><?= status_badge($u['status'], 'user') ?></td>
             <td>
               <a href="/admin/users/<?= (int) $u['id'] ?>" class="btn btn-dark btn-sm">Details</a>
+              <form action="/admin/users/<?= (int) $u['id'] ?>/impersonate" method="post" class="inline-form" style="margin-left:4px;">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-primary btn-sm">Login as User</button>
+              </form>
               <form action="/admin/users/<?= (int) $u['id'] ?>/toggle" method="post" class="inline-form" style="margin-left:4px;">
                 <?= csrf_field() ?>
                 <button type="submit" class="btn btn-outline btn-sm"><?= (int) $u['status'] === 1 ? 'Suspend' : 'Activate' ?></button>

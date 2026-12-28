@@ -416,7 +416,7 @@ if ($method === 'POST' && $path === '/register') {
 }
 
 if ($method === 'GET' && $path === '/logout') {
-    unset($_SESSION['user_id']);
+    unset($_SESSION['user_id'], $_SESSION['impersonating_admin']);
     flash('success', 'You have been signed out safely.');
     redirect('/login');
 }
@@ -1226,9 +1226,18 @@ if ($method === 'POST' && ($m = $match('/admin/users/{id}/impersonate', $path)))
     $client = Database::fetch('SELECT * FROM users WHERE id = ?', [(int) $m['id']]);
     if ($client) {
         $_SESSION['user_id'] = (int) $client['id'];
+        $_SESSION['impersonating_admin'] = true;
         flash('info', 'Signed in as @' . $client['username'] . ' (Admin Impersonation).');
         redirect('/dashboard');
     }
+    redirect('/admin/users');
+}
+
+if ($method === 'POST' && $path === '/admin/impersonate/exit') {
+    verify_csrf();
+    require_admin();
+    unset($_SESSION['user_id'], $_SESSION['impersonating_admin']);
+    flash('success', 'Returned to the Admin Console.');
     redirect('/admin/users');
 }
 
