@@ -171,48 +171,17 @@ SQL);
         // Ensure deposit referral commissions are enabled on existing databases
         $pdo->exec("UPDATE settings SET deposit_commission = 1 WHERE id = 1 AND deposit_commission = 0");
 
-        // Idempotent backfill for approved deposits missing their Level 1 referral bonus
+        // Remove the one-time duplicate referral bonus row from TFLDEPE9F58DED74 (RCT-0000019) if present
         try {
-            $level1Pct = (float) ($pdo->query("SELECT percent FROM referrals WHERE level = 1 ORDER BY CASE WHEN commission_type = 'deposit' THEN 0 ELSE 1 END LIMIT 1")->fetchColumn() ?: 10.0);
-            if ($level1Pct > 0) {
-                $missing = $pdo->query("
-                    SELECT f.id AS fund_id, f.user_id, f.amount, f.trx_id, u.username, u.referral_id
-                    FROM funds f
-                    JOIN users u ON u.id = f.user_id
-                    WHERE f.status = 2 AND u.referral_id IS NOT NULL AND u.referral_id > 0
-                ")->fetchAll(\PDO::FETCH_ASSOC);
-                foreach ($missing as $row) {
-                    $depTrx = (string) $row['trx_id'];
-                    $stmtChk = $pdo->prepare('SELECT COUNT(*) FROM referral_bonuses WHERE from_user_id = ? AND remarks LIKE ?');
-                    $stmtChk->execute([(int) $row['user_id'], '%' . $depTrx . '%']);
-                    if ((int) $stmtChk->fetchColumn() > 0) {
-                        continue;
-                    }
-                    $stmtUp = $pdo->prepare('SELECT * FROM users WHERE id = ?');
-                    $stmtUp->execute([(int) $row['referral_id']]);
-                    $upline = $stmtUp->fetch(\PDO::FETCH_ASSOC);
-                    if (!$upline) {
-                        continue;
-                    }
-                    $bonus = round(((float) $row['amount'] * $level1Pct) / 100, 2);
-                    if ($bonus <= 0) {
-                        continue;
-                    }
-                    $now = date('Y-m-d H:i:s');
-                    $newRefBal = round((float) ($upline['referral_balance'] ?? 0) + $bonus, 2);
-                    $newTotalEarn = round((float) ($upline['total_interest_balance'] ?? 0) + $bonus, 2);
-                    $pdo->prepare('UPDATE users SET referral_balance = ?, total_interest_balance = ?, updated_at = ? WHERE id = ?')
-                        ->execute([$newRefBal, $newTotalEarn, $now, (int) $upline['id']]);
-                    $refTrx = 'TFLREF' . strtoupper(substr(md5($depTrx . '-' . $upline['id']), 0, 8));
-                    $remark = sprintf('Referral bonus (%.2f%%) from @%s (%s)', $level1Pct, $row['username'], $depTrx);
-                    $pdo->prepare('INSERT INTO transactions (user_id, amount, charge, final_balance, trx_type, balance_type, remarks, trx_id, created_at) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)')
-                        ->execute([(int) $upline['id'], $bonus, $newRefBal, '+', 'referral', $remark, $refTrx, $now]);
-                    $pdo->prepare('INSERT INTO referral_bonuses (from_user_id, to_user_id, level, amount, main_balance, trx_id, type, remarks, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)')
-                        ->execute([(int) $row['user_id'], (int) $upline['id'], $bonus, $newRefBal, $refTrx, 'deposit', $remark, $now]);
-                }
+            $dup = $pdo->query("SELECT id, user_id, amount, trx_id FROM transactions WHERE remarks = 'Referral bonus (10.00%) from @Mary (TFLDEPE9F58DED74)' LIMIT 1")->fetch(\PDO::FETCH_ASSOC);
+            if ($dup) {
+                $pdo->prepare('DELETE FROM transactions WHERE id = ?')->execute([(int) $dup['id']]);
+                $pdo->prepare('DELETE FROM referral_bonuses WHERE trx_id = ?')->execute([(string) $dup['trx_id']]);
+                $pdo->prepare('UPDATE users SET referral_balance = CASE WHEN referral_balance >= ? THEN referral_balance - ? ELSE 0 END, total_interest_balance = CASE WHEN total_interest_balance >= ? THEN total_interest_balance - ? ELSE 0 END WHERE id = ?')
+                    ->execute([(float) $dup['amount'], (float) $dup['amount'], (float) $dup['amount'], (float) $dup['amount'], (int) $dup['user_id']]);
             }
         } catch (\Throwable) {
-            // Skip silently if tables are not yet initialized
+            // Ignore
         }
 
         // Migrate legacy plan names to clear crypto & stock index names in-place
