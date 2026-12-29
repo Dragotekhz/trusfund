@@ -304,3 +304,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// KYC Photo live preview
+document.addEventListener('DOMContentLoaded', () => {
+  const kycInput = document.querySelector('#kyc-photo-input');
+  const kycEmpty = document.querySelector('#kyc-empty-state');
+  const kycWrap = document.querySelector('#kyc-preview-wrap');
+  const kycImg = document.querySelector('#kyc-preview-img');
+  const kycName = document.querySelector('#kyc-preview-name');
+  if (kycInput && kycEmpty && kycWrap && kycImg && kycName) {
+    kycInput.addEventListener('change', () => {
+      const file = kycInput.files && kycInput.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        kycImg.src = String(ev.target?.result || '');
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        kycName.textContent = `${file.name} (${kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB'})`;
+        kycEmpty.hidden = true;
+        kycWrap.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+});

@@ -145,6 +145,16 @@ SQL);
         if (!in_array('proof_image_mime', $fCols, true)) {
             $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image_mime VARCHAR(64) DEFAULT ''");
         }
+        $kCols = array_column($pdo->query("SHOW COLUMNS FROM kycs")->fetchAll(), 'Field');
+        if (!in_array('phone', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN phone VARCHAR(40) DEFAULT ''");
+        }
+        if (!in_array('photo_data', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN photo_data MEDIUMTEXT NULL");
+        }
+        if (!in_array('photo_mime', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN photo_mime VARCHAR(64) DEFAULT ''");
+        }
         self::seedBlogsIfEmpty($pdo);
         self::syncCompanySpecs($pdo);
     }
@@ -344,6 +354,16 @@ SQL);
         }
         if (!in_array('proof_image_mime', $fCols, true)) {
             $pdo->exec("ALTER TABLE funds ADD COLUMN proof_image_mime TEXT DEFAULT ''");
+        }
+        $kCols = array_column($pdo->query("PRAGMA table_info(kycs)")->fetchAll(), 'name');
+        if (!in_array('phone', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN phone TEXT DEFAULT ''");
+        }
+        if (!in_array('photo_data', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN photo_data TEXT DEFAULT ''");
+        }
+        if (!in_array('photo_mime', $kCols, true)) {
+            $pdo->exec("ALTER TABLE kycs ADD COLUMN photo_mime TEXT DEFAULT ''");
         }
         self::seedBlogsIfEmpty($pdo);
         self::syncCompanySpecs($pdo);

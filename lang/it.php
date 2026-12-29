@@ -187,4 +187,13 @@ return array (
   'Instant' => 'Istantaneo',
   'Email & PDF Receipts' => 'Ricevute email e PDF',
   'Clear Reporting' => 'Report chiari',
+  'Simple Verification (KYC)' => 'Verifica semplice (KYC)',
+  'Your Picture' => 'La tua foto',
+  'Upload a clear photo' => 'Carica una foto chiara',
+  'Phone Number' => 'Numero di telefono',
+  'Address' => 'Indirizzo',
+  'Submit Verification' => 'Invia verifica',
+  'Photo' => 'Foto',
+  'Phone & Address' => 'Telefono e indirizzo',
+  'View' => 'Vedi',
 );

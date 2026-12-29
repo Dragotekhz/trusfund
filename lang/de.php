@@ -256,4 +256,13 @@ return array (
   'Instant' => 'Sofort',
   'Email & PDF Receipts' => 'E-Mail- & PDF-Belege',
   'Clear Reporting' => 'Klares Reporting',
+  'Simple Verification (KYC)' => 'Einfache Verifizierung (KYC)',
+  'Your Picture' => 'Ihr Foto',
+  'Upload a clear photo' => 'Klares Foto hochladen',
+  'Phone Number' => 'Telefonnummer',
+  'Address' => 'Adresse',
+  'Submit Verification' => 'Verifizierung senden',
+  'Photo' => 'Foto',
+  'Phone & Address' => 'Telefon & Adresse',
+  'View' => 'Ansehen',
 );

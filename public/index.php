@@ -986,43 +986,109 @@ if ($method === 'GET' && $path === '/dashboard/kyc') {
 if ($method === 'POST' && $path === '/dashboard/kyc') {
     verify_csrf();
     $user = require_user();
-    $type = ($_POST['kyc_type'] ?? 'identity') === 'address' ? 'address' : 'identity';
-    $docType = trim((string) ($_POST['document_type'] ?? 'Passport'));
-    $docNum = trim((string) ($_POST['document_number'] ?? ''));
+    $phone = trim((string) ($_POST['phone'] ?? ''));
     $address = trim((string) ($_POST['full_address'] ?? ''));
     $notes = trim((string) ($_POST['notes'] ?? ''));
-    if ($docNum === '' || $address === '') {
-        flash('error', 'Document number and residential address are required.');
+
+    if ($phone === '' || $address === '') {
+        flash('error', __('Please enter your phone number and residential address.'));
         redirect('/dashboard/kyc');
     }
+
+    $file = $_FILES['kyc_photo'] ?? null;
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+        flash('error', __('Please upload a clear picture before submitting.'));
+        redirect('/dashboard/kyc');
+    }
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0 || $size > 5 * 1024 * 1024) {
+        flash('error', __('Picture must be under 5 MB.'));
+        redirect('/dashboard/kyc');
+    }
+    $tmp = (string) $file['tmp_name'];
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $mime = (string) finfo_file($finfo, $tmp);
+            finfo_close($finfo);
+        }
+    }
+    if ($mime === '' && function_exists('getimagesize')) {
+        $info = @getimagesize($tmp);
+        $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
+    }
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        flash('error', __('Invalid image format. Please upload a PNG, JPG, or WEBP picture.'));
+        redirect('/dashboard/kyc');
+    }
+    $rawBytes = file_get_contents($tmp);
+    if ($rawBytes === false || $rawBytes === '') {
+        flash('error', __('Unable to read the uploaded picture. Please try again.'));
+        redirect('/dashboard/kyc');
+    }
+    $photoB64 = base64_encode($rawBytes);
+
     $now = date('Y-m-d H:i:s');
     Database::query(
-        'INSERT INTO kycs (user_id, kyc_type, document_type, document_number, full_address, notes, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)',
-        [$user['id'], $type, $docType, $docNum, $address, $notes, $now, $now]
+        'INSERT INTO kycs (user_id, kyc_type, document_type, document_number, phone, full_address, photo_data, photo_mime, notes, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+        [$user['id'], 'identity', 'Photo Verification', $phone, $phone, $address, $photoB64, $mime, $notes, $now, $now]
     );
-    $col = $type === 'address' ? 'address_verify' : 'identity_verify';
-    Database::query("UPDATE users SET {$col} = 1, updated_at = ? WHERE id = ?", [$now, $user['id']]);
+    $newKycId = Database::lastId();
+    Database::query('UPDATE users SET identity_verify = 1, phone = ?, updated_at = ? WHERE id = ?', [$phone, $now, $user['id']]);
     Mailer::send(
         (int) $user['id'], $user['email'], $user['firstname'],
-        'KYC Verification Submitted',
-        'We received your verification documents.',
-        'Your compliance submission is currently under review by our verification desk.',
-        ['Verification Type' => ucfirst($type), 'Document' => $docType, 'Status' => 'Under Review']
+        'Verification Submitted',
+        'We received your verification details.',
+        'Your simple verification (photo, address & phone number) is now under review by our team.',
+        ['Phone' => $phone, 'Address' => $address, 'Status' => 'Under Review']
     );
     Mailer::notifyAdmin(
         'New KYC Submission — @' . $user['username'],
-        'A client submitted identity/address verification documents.',
+        'A client submitted verification (photo, address & phone).',
         'Please review in the Admin Panel.',
         [
             'Client' => $user['firstname'] . ' ' . $user['lastname'] . ' (@' . $user['username'] . ')',
-            'Type' => ucfirst($type),
-            'Document' => $docType . ' (' . $docNum . ')',
+            'Phone' => $phone,
+            'Address' => $address,
+            'View Photo' => abs_url('/kyc/photo/' . $newKycId),
             'Review KYC' => abs_url('/admin/kyc'),
         ]
     );
-    flash('success', 'Verification submitted for compliance review.');
+    flash('success', __('Verification submitted! Our team will review your details shortly.'));
     redirect('/dashboard/kyc');
+}
+
+if ($method === 'GET' && ($m = $match('/kyc/photo/{id}', $path))) {
+    $admin = current_admin();
+    $user = current_user();
+    if (!$admin && !$user) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    $kyc = Database::fetch('SELECT id, user_id, photo_data, photo_mime FROM kycs WHERE id = ?', [(int) $m['id']]);
+    if (!$kyc || empty($kyc['photo_data'])) {
+        http_response_code(404);
+        exit('Not found');
+    }
+    if (!$admin && (int) $kyc['user_id'] !== (int) $user['id']) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    $mime = in_array($kyc['photo_mime'], ['image/jpeg', 'image/png', 'image/webp'], true)
+        ? $kyc['photo_mime']
+        : 'image/png';
+    $binary = base64_decode((string) $kyc['photo_data'], true);
+    if ($binary === false) {
+        http_response_code(404);
+        exit('Not found');
+    }
+    header('Content-Type: ' . $mime);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=86400');
+    echo $binary;
+    exit;
 }
 
 if ($method === 'GET' && $path === '/dashboard/support') {

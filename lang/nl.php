@@ -151,4 +151,13 @@ return array (
   'Instant' => 'Direct',
   'Email & PDF Receipts' => 'E-mail & PDF bonnen',
   'Clear Reporting' => 'Duidelijke rapportage',
+  'Simple Verification (KYC)' => 'Eenvoudige verificatie (KYC)',
+  'Your Picture' => 'Uw foto',
+  'Upload a clear photo' => 'Upload een duidelijke foto',
+  'Phone Number' => 'Telefoonnummer',
+  'Address' => 'Adres',
+  'Submit Verification' => 'Verificatie indienen',
+  'Photo' => 'Foto',
+  'Phone & Address' => 'Telefoon & Adres',
+  'View' => 'Bekijken',
 );

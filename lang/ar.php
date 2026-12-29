@@ -152,4 +152,13 @@ return array (
   'Instant' => 'فوري',
   'Email & PDF Receipts' => 'إيصالات البريد وPDF',
   'Clear Reporting' => 'تقارير واضحة',
+  'Simple Verification (KYC)' => 'تحقق بسيط (KYC)',
+  'Your Picture' => 'صورتك',
+  'Upload a clear photo' => 'ارفع صورة واضحة',
+  'Phone Number' => 'رقم الهاتف',
+  'Address' => 'العنوان',
+  'Submit Verification' => 'إرسال التحقق',
+  'Photo' => 'صورة',
+  'Phone & Address' => 'الهاتف والعنوان',
+  'View' => 'عرض',
 );
