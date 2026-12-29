@@ -39,7 +39,30 @@
   </div>
   <div class="form-group">
     <label class="form-label"><?= e(__('Referral Code (Optional)')) ?></label>
-    <input type="text" name="referral" class="form-control" value="<?= e($ref ?? old('referral')) ?>" placeholder="<?= e(__('Sponsor username')) ?>">
+    <?php
+      $prefillRef = (string) ($ref ?? old('referral'));
+      $hasAutoRef = $prefillRef !== '';
+    ?>
+    <input
+      type="text"
+      name="referral"
+      class="form-control"
+      value="<?= e($prefillRef) ?>"
+      placeholder="<?= e(__('Enter sponsor username if you have one')) ?>"
+      <?= !empty($sponsor) ? 'readonly style="opacity:0.9; border-color:var(--accent);"' : '' ?>>
+    <?php if (!empty($sponsor)): ?>
+      <div style="margin-top:6px; font-size:12.5px; color:#059669; font-weight:600;">
+        &#10003; <?= e(__('Referred by')) ?> @<?= e($sponsor['username']) ?> — <?= e(__('applied automatically')) ?>
+      </div>
+    <?php elseif ($hasAutoRef): ?>
+      <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">
+        <?= e(__('Referral code pre-filled from your invite link.')) ?>
+      </div>
+    <?php else: ?>
+      <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">
+        <?= e(__('Leave blank if you joined directly, or enter the username of the person who referred you.')) ?>
+      </div>
+    <?php endif; ?>
   </div>
   <button type="submit" class="btn btn-primary btn-block btn-lg"><?= e(__('Create Free Account')) ?></button>
 </form>

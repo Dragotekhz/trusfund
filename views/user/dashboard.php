@@ -155,7 +155,7 @@ $completedSteps = ($step1Done ? 1 : 0) + ($step2Done ? 1 : 0) + ($step3Done ? 1 
         <h3 style="color:#fff;"><?= e(__('Referral Link')) ?></h3>
       </div>
       <div class="copy-box">
-        <input id="ref-link" type="text" readonly value="<?= e(url('/register?ref=' . urlencode($user['username']))) ?>">
+        <input id="ref-link" type="text" readonly value="<?= e(abs_url('/register?ref=' . urlencode($user['username']))) ?>">
         <button type="button" class="btn btn-primary btn-sm" data-copy-target="#ref-link" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy')) ?></button>
       </div>
       <p class="text-muted" style="font-size:12px; margin:8px 0 0;">

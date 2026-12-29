@@ -5,7 +5,7 @@
     <?= e(__('Share your referral link with friends or clients. Whenever someone signs up with your link and invests in a plan, you automatically earn a bonus credited directly to your Referral Balance.')) ?>
   </p>
   <div class="copy-box" style="max-width:560px; background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.16);">
-    <input id="partner-link" type="text" readonly style="color:#fff;" value="<?= e(url('/register?ref=' . urlencode($user['username']))) ?>">
+    <input id="partner-link" type="text" readonly style="color:#fff;" value="<?= e(abs_url('/register?ref=' . urlencode($user['username']))) ?>">
     <button type="button" class="btn btn-primary btn-sm" data-copy-target="#partner-link" data-copied-label="<?= e(__('Copied!')) ?>"><?= e(__('Copy Link')) ?></button>
   </div>
 </div>

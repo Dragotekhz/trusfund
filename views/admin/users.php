@@ -28,6 +28,10 @@
                 <?= csrf_field() ?>
                 <button type="submit" class="btn btn-outline btn-sm"><?= (int) $u['status'] === 1 ? 'Suspend' : 'Activate' ?></button>
               </form>
+              <form action="/admin/users/<?= (int) $u['id'] ?>/delete" method="post" class="inline-form" style="margin-left:4px;" onsubmit="return confirm('Permanently delete @<?= e($u['username']) ?> and all their records?');">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
             </td>
           </tr>
         <?php endforeach; ?>

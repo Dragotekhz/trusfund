@@ -40,6 +40,23 @@ if ($method === 'GET' && !empty($_GET['lang']) && is_string($_GET['lang'])) {
     set_current_lang($_GET['lang']);
 }
 
+// Capture referral code from any URL (?ref=username) so it auto-fills on /register
+if ($method === 'GET' && isset($_GET['ref']) && is_string($_GET['ref'])) {
+    $incomingRef = preg_replace('/[^a-zA-Z0-9_]/', '', trim($_GET['ref']));
+    if ($incomingRef !== '') {
+        $_SESSION['referral_ref'] = $incomingRef;
+        if (!headers_sent()) {
+            setcookie('tfl_ref', $incomingRef, [
+                'expires' => time() + (30 * 86400),
+                'path' => '/',
+                'samesite' => 'Lax',
+                'httponly' => false,
+                'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+            ]);
+        }
+    }
+}
+
 $match = static function (string $pattern, string $current): ?array {
     $regex = '#^' . preg_replace('#\{([a-zA-Z0-9_]+)\}#', '(?P<$1>[0-9]+)', $pattern) . '$#';
     if (preg_match($regex, $current, $m)) {
@@ -340,7 +357,17 @@ if ($method === 'POST' && $path === '/reset-password') {
 
 if ($method === 'GET' && $path === '/register') {
     if (current_user()) redirect('/dashboard');
-    view('auth/register', ['title' => 'Create Account', 'ref' => trim((string) ($_GET['ref'] ?? ''))], 'layouts/auth');
+    $ref = trim((string) ($_GET['ref'] ?? ''));
+    if ($ref === '') {
+        $ref = trim((string) ($_SESSION['referral_ref'] ?? $_COOKIE['tfl_ref'] ?? ''));
+    }
+    $ref = preg_replace('/[^a-zA-Z0-9_]/', '', $ref);
+    $sponsor = $ref !== '' ? Database::fetch('SELECT id, username, firstname, lastname FROM users WHERE LOWER(username) = LOWER(?)', [$ref]) : null;
+    view('auth/register', [
+        'title' => 'Create Account',
+        'ref' => $ref,
+        'sponsor' => $sponsor,
+    ], 'layouts/auth');
     exit;
 }
 
@@ -374,6 +401,9 @@ if ($method === 'POST' && $path === '/register') {
     }
 
     $referralId = null;
+    if ($refCode === '') {
+        $refCode = trim((string) ($_SESSION['referral_ref'] ?? $_COOKIE['tfl_ref'] ?? ''));
+    }
     if ($refCode !== '') {
         $sponsor = Database::fetch('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [$refCode]);
         if ($sponsor) {
@@ -420,6 +450,10 @@ if ($method === 'POST' && $path === '/register') {
         ]
     );
 
+    unset($_SESSION['referral_ref']);
+    if (!headers_sent()) {
+        setcookie('tfl_ref', '', ['expires' => time() - 3600, 'path' => '/']);
+    }
     session_regenerate_id(true);
     $_SESSION['user_id'] = $newUserId;
     flash('success', 'Account created successfully! Welcome to TrustedFundsLtd.');
@@ -1340,6 +1374,36 @@ if ($method === 'POST' && ($m = $match('/admin/users/{id}/toggle', $path))) {
         $next = (int) $user['status'] === 1 ? 0 : 1;
         Database::query('UPDATE users SET status = ?, updated_at = ? WHERE id = ?', [$next, date('Y-m-d H:i:s'), $user['id']]);
         flash('success', 'Client status updated.');
+    }
+    redirect('/admin/users');
+}
+
+if ($method === 'POST' && ($m = $match('/admin/users/{id}/delete', $path))) {
+    verify_csrf();
+    require_admin();
+    $uid = (int) $m['id'];
+    $target = Database::fetch('SELECT id, username, email FROM users WHERE id = ?', [$uid]);
+    if ($target) {
+        Database::transaction(function () use ($uid): void {
+            Database::query('UPDATE users SET referral_id = NULL WHERE referral_id = ?', [$uid]);
+            Database::query('DELETE FROM ticket_messages WHERE ticket_id IN (SELECT id FROM tickets WHERE user_id = ?)', [$uid]);
+            Database::query('DELETE FROM tickets WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM kycs WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM investments WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM funds WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM payout_logs WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM money_transfers WHERE sender_id = ? OR receiver_id = ?', [$uid, $uid]);
+            Database::query('DELETE FROM referral_bonuses WHERE from_user_id = ? OR to_user_id = ?', [$uid, $uid]);
+            Database::query('DELETE FROM transactions WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM email_logs WHERE user_id = ?', [$uid]);
+            Database::query('DELETE FROM users WHERE id = ?', [$uid]);
+        });
+        if (!empty($_SESSION['user_id']) && (int) $_SESSION['user_id'] === $uid) {
+            unset($_SESSION['user_id'], $_SESSION['impersonating_admin']);
+        }
+        flash('success', 'Deleted client account @' . $target['username'] . ' (' . $target['email'] . ') and all related records.');
+    } else {
+        flash('error', 'Client account not found.');
     }
     redirect('/admin/users');
 }

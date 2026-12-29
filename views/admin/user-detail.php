@@ -12,6 +12,10 @@
       <?= csrf_field() ?>
       <button type="submit" class="btn btn-outline btn-sm"><?= (int) $client['status'] === 1 ? 'Suspend Account' : 'Activate Account' ?></button>
     </form>
+    <form action="/admin/users/<?= (int) $client['id'] ?>/delete" method="post" class="inline-form" onsubmit="return confirm('Permanently delete @<?= e($client['username']) ?> and all their records?');">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn btn-danger btn-sm">Delete Account</button>
+    </form>
   </div>
 </div>
 
