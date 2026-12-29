@@ -441,6 +441,24 @@ if ($method === 'POST' && $path === '/register') {
             'Account Status' => 'Active',
         ]
     );
+    if ($referralId !== null) {
+        $sponsorUser = Database::fetch('SELECT * FROM users WHERE id = ?', [$referralId]);
+        if ($sponsorUser) {
+            Mailer::send(
+                (int) $sponsorUser['id'],
+                $sponsorUser['email'],
+                $sponsorUser['firstname'],
+                'New Referral Joined — @' . $username,
+                'Someone just signed up using your referral link!',
+                sprintf('@%s (%s %s) registered with your referral link. You will automatically earn your referral bonus in your Referral Balance as soon as they invest in a plan.', $username, $first, $last),
+                [
+                    'Referred Member' => $first . ' ' . $last . ' (@' . $username . ')',
+                    'Joined' => date('M j, Y H:i'),
+                    'Status' => 'Registered',
+                ]
+            );
+        }
+    }
     Mailer::notifyAdmin(
         'New Client Registered — @' . $username,
         'A new user has registered on TrustedFundsLtd.',
