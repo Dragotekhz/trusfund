@@ -356,8 +356,12 @@ if ($method === 'POST' && $path === '/reset-password') {
 }
 
 if ($method === 'GET' && $path === '/register') {
-    if (current_user()) redirect('/dashboard');
-    $ref = trim((string) ($_GET['ref'] ?? ''));
+    $refParam = trim((string) ($_GET['ref'] ?? ''));
+    // Only redirect logged-in users when they visit bare /register without a referral link
+    if (current_user() && $refParam === '') {
+        redirect('/dashboard');
+    }
+    $ref = $refParam;
     if ($ref === '') {
         $ref = trim((string) ($_SESSION['referral_ref'] ?? $_COOKIE['tfl_ref'] ?? ''));
     }

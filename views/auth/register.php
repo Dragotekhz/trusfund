@@ -1,5 +1,11 @@
 <h2 style="font-size:1.7rem; margin-bottom:6px;"><?= e(__('Create Your Account')) ?></h2>
 <p class="text-muted" style="margin:0 0 22px;"><?= e(__('Join')) ?> <?= e(setting('site_title', 'TrustedFundsLtd')) ?> <?= e(__('in under a minute.')) ?></p>
+<?php if ($loggedUser = current_user()): ?>
+  <div class="alert alert-info" style="font-size:13px; margin-bottom:16px;">
+    You are currently signed in as <strong>@<?= e($loggedUser['username']) ?></strong>.
+    Registering below will switch to the new account, or <a href="/logout" style="text-decoration:underline; font-weight:700;">sign out first</a>.
+  </div>
+<?php endif; ?>
 
 <form action="/register" method="post">
   <?= csrf_field() ?>
