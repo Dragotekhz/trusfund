@@ -168,6 +168,53 @@ SQL);
         // Disable default $15 joining bonus so new accounts start at $0.00
         $pdo->exec("UPDATE settings SET joining_bonus = 0.00, joining_bonus_enabled = 0 WHERE id = 1 AND joining_bonus = 15.00 AND joining_bonus_enabled = 1");
 
+        // Ensure deposit referral commissions are enabled on existing databases
+        $pdo->exec("UPDATE settings SET deposit_commission = 1 WHERE id = 1 AND deposit_commission = 0");
+
+        // Idempotent backfill for approved deposits missing their Level 1 referral bonus
+        try {
+            $level1Pct = (float) ($pdo->query("SELECT percent FROM referrals WHERE level = 1 ORDER BY CASE WHEN commission_type = 'deposit' THEN 0 ELSE 1 END LIMIT 1")->fetchColumn() ?: 10.0);
+            if ($level1Pct > 0) {
+                $missing = $pdo->query("
+                    SELECT f.id AS fund_id, f.user_id, f.amount, f.trx_id, u.username, u.referral_id
+                    FROM funds f
+                    JOIN users u ON u.id = f.user_id
+                    WHERE f.status = 2 AND u.referral_id IS NOT NULL AND u.referral_id > 0
+                ")->fetchAll(\PDO::FETCH_ASSOC);
+                foreach ($missing as $row) {
+                    $depTrx = (string) $row['trx_id'];
+                    $stmtChk = $pdo->prepare('SELECT COUNT(*) FROM referral_bonuses WHERE from_user_id = ? AND remarks LIKE ?');
+                    $stmtChk->execute([(int) $row['user_id'], '%' . $depTrx . '%']);
+                    if ((int) $stmtChk->fetchColumn() > 0) {
+                        continue;
+                    }
+                    $stmtUp = $pdo->prepare('SELECT * FROM users WHERE id = ?');
+                    $stmtUp->execute([(int) $row['referral_id']]);
+                    $upline = $stmtUp->fetch(\PDO::FETCH_ASSOC);
+                    if (!$upline) {
+                        continue;
+                    }
+                    $bonus = round(((float) $row['amount'] * $level1Pct) / 100, 2);
+                    if ($bonus <= 0) {
+                        continue;
+                    }
+                    $now = date('Y-m-d H:i:s');
+                    $newRefBal = round((float) ($upline['referral_balance'] ?? 0) + $bonus, 2);
+                    $newTotalEarn = round((float) ($upline['total_interest_balance'] ?? 0) + $bonus, 2);
+                    $pdo->prepare('UPDATE users SET referral_balance = ?, total_interest_balance = ?, updated_at = ? WHERE id = ?')
+                        ->execute([$newRefBal, $newTotalEarn, $now, (int) $upline['id']]);
+                    $refTrx = 'TFLREF' . strtoupper(substr(md5($depTrx . '-' . $upline['id']), 0, 8));
+                    $remark = sprintf('Referral bonus (%.2f%%) from @%s (%s)', $level1Pct, $row['username'], $depTrx);
+                    $pdo->prepare('INSERT INTO transactions (user_id, amount, charge, final_balance, trx_type, balance_type, remarks, trx_id, created_at) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)')
+                        ->execute([(int) $upline['id'], $bonus, $newRefBal, '+', 'referral', $remark, $refTrx, $now]);
+                    $pdo->prepare('INSERT INTO referral_bonuses (from_user_id, to_user_id, level, amount, main_balance, trx_id, type, remarks, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)')
+                        ->execute([(int) $row['user_id'], (int) $upline['id'], $bonus, $newRefBal, $refTrx, 'deposit', $remark, $now]);
+                }
+            }
+        } catch (\Throwable) {
+            // Skip silently if tables are not yet initialized
+        }
+
         // Migrate legacy plan names to clear crypto & stock index names in-place
         $renames = [
             'Beginner Plan' => [

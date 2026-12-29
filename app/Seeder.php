@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS settings (
     joining_bonus REAL NOT NULL DEFAULT 0.00,
     joining_bonus_enabled INTEGER NOT NULL DEFAULT 0,
     investment_commission INTEGER NOT NULL DEFAULT 1,
-    deposit_commission INTEGER NOT NULL DEFAULT 0,
+    deposit_commission INTEGER NOT NULL DEFAULT 1,
     registration_enabled INTEGER NOT NULL DEFAULT 1,
     maintenance_mode INTEGER NOT NULL DEFAULT 0,
     payout_days TEXT NOT NULL DEFAULT 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
