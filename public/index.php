@@ -590,7 +590,6 @@ if ($method === 'POST' && $path === '/dashboard/plans/allocate') {
         );
 
         record_transaction($user['id'], $amount, 0, $newWalletBal, '-', $wallet, 'Allocated to ' . $plan['name'] . ' strategy', $trx);
-        distribute_referral_bonus((int) $user['id'], $amount, 'invest');
         Mailer::send(
             (int) $user['id'],
             $user['email'],
@@ -982,7 +981,7 @@ if ($method === 'GET' && $path === '/dashboard/notifications') {
 if ($method === 'GET' && $path === '/dashboard/referrals') {
     $user = require_user();
     $levels = Database::fetchAll('SELECT * FROM referrals WHERE commission_type = ? ORDER BY level ASC', ['invest']);
-    $referrals = Database::fetchAll('SELECT firstname, lastname, username, total_invest, created_at FROM users WHERE referral_id = ? ORDER BY id DESC', [$user['id']]);
+    $referrals = Database::fetchAll('SELECT firstname, lastname, username, total_deposit, total_invest, created_at FROM users WHERE referral_id = ? ORDER BY id DESC', [$user['id']]);
     $bonuses = Database::fetchAll(
         'SELECT b.*, u.username AS from_username FROM referral_bonuses b JOIN users u ON u.id = b.from_user_id WHERE b.to_user_id = ? ORDER BY b.id DESC',
         [$user['id']]
@@ -1521,6 +1520,7 @@ if ($method === 'POST' && ($m = $match('/admin/deposits/{id}/action', $path))) {
                 Database::query('UPDATE users SET balance = ?, total_deposit = ?, updated_at = ? WHERE id = ?', [$newBal, $newDep, $now, $user['id']]);
                 Database::query('UPDATE funds SET status = 2, feedback = ?, updated_at = ? WHERE id = ?', [$feedback ?: 'Approved by admin', $now, $fund['id']]);
                 record_transaction((int) $user['id'], (float) $fund['amount'], 0, $newBal, '+', 'deposit', 'Deposit approved via ' . $fund['gateway_name'], $fund['trx_id']);
+                distribute_referral_bonus((int) $user['id'], (float) $fund['amount'], 'deposit');
                 Mailer::send(
                     (int) $user['id'], $user['email'], $user['firstname'],
                     'Deposit Approved — ' . $fund['trx_id'],

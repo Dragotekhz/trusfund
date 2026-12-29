@@ -383,12 +383,12 @@ function record_transaction(
     return $code;
 }
 
-function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $commissionType = 'invest'): void
+function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $commissionType = 'deposit'): void
 {
-    if ($commissionType === 'invest' && (int) setting('investment_commission', 1) !== 1) {
+    if ($commissionType === 'deposit' && (int) setting('deposit_commission', 1) !== 1) {
         return;
     }
-    if ($commissionType === 'deposit' && (int) setting('deposit_commission', 0) !== 1) {
+    if ($commissionType === 'invest' && (int) setting('investment_commission', 1) !== 1) {
         return;
     }
 
@@ -396,6 +396,12 @@ function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $c
         'SELECT level, percent FROM referrals WHERE commission_type = ? ORDER BY level ASC',
         [$commissionType]
     );
+    if (!$levels && $commissionType === 'deposit') {
+        $levels = Database::fetchAll(
+            'SELECT level, percent FROM referrals WHERE commission_type = ? ORDER BY level ASC',
+            ['invest']
+        );
+    }
     if (!$levels) {
         return;
     }
@@ -453,8 +459,8 @@ function distribute_referral_bonus(int $fromUserId, float $baseAmount, string $c
                     $upline['email'],
                     $upline['firstname'],
                     'Referral Commission Credited — ' . $trx,
-                    'You earned a new partner commission!',
-                    sprintf('A Level %d referral commission (%s%%) from @%s has been credited to your Referral Balance.', (int) $lvl['level'], $percent, $current['username']),
+                    'You earned a new referral commission!',
+                    sprintf('A %s%% referral commission from @%s has been credited to your Referral Balance.', $percent, $current['username']),
                     [
                         'Transaction ID' => $trx,
                         'Commission Amount' => money($bonus),
