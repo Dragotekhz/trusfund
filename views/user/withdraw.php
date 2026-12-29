@@ -15,27 +15,103 @@
         </div>
         <div class="form-group">
           <label class="form-label"><?= e(__('Payout Method')) ?></label>
-          <select name="method_id" class="form-control" required>
-            <?php foreach ($methods as $m): ?>
-              <option value="<?= (int) $m['id'] ?>"><?= e($m['name']) ?> (<?= e(__('Fee')) ?>: $<?= number_format((float) $m['fixed_charge'], 2) ?> + <?= number_format((float) $m['percent_charge'], 1) ?>%)</option>
+          <select name="method_id" id="withdraw-method" class="form-control" required>
+            <?php foreach ($methods as $m):
+              $mLower = strtolower($m['name']);
+              $savedAddr = str_contains($mLower, 'bitcoin') ? ($user['wallet_btc'] ?? '') : (str_contains($mLower, 'eth') ? ($user['wallet_eth'] ?? '') : ($user['wallet_trc20'] ?? ''));
+              $addrHint = str_contains($mLower, 'bitcoin') ? 'e.g. bc1q... (Bitcoin BTC wallet address)' : (str_contains($mLower, 'eth') ? 'e.g. 0x... (Ethereum ETH wallet address)' : 'e.g. T... (USDT TRC20 wallet address)');
+            ?>
+              <option value="<?= (int) $m['id'] ?>"
+                data-min="<?= (float) $m['min_amount'] ?>"
+                data-max="<?= (float) $m['max_amount'] ?>"
+                data-fixed="<?= (float) $m['fixed_charge'] ?>"
+                data-percent="<?= (float) $m['percent_charge'] ?>"
+                data-network="<?= e($m['network']) ?>"
+                data-saved="<?= e($savedAddr) ?>"
+                data-hint="<?= e($addrHint) ?>"><?= e($m['name']) ?> (<?= e(__('Fee')) ?>: $<?= number_format((float) $m['fixed_charge'], 2) ?> + <?= number_format((float) $m['percent_charge'], 1) ?>%)</option>
             <?php endforeach; ?>
           </select>
+          <div id="withdraw-limits" class="text-muted" style="font-size:12px; margin-top:6px;"></div>
         </div>
       </div>
 
       <div class="form-group">
         <label class="form-label"><?= e(__('Amount (USD)')) ?></label>
-        <input type="number" step="0.01" name="amount" required min="1" class="form-control mono" placeholder="250.00">
+        <input type="number" step="0.01" name="amount" id="withdraw-amount" required min="1" class="form-control mono" placeholder="250.00">
+        <div id="withdraw-preview" style="display:none; margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22); font-size:12.5px;">
+          <div style="display:flex; justify-content:space-between; gap:10px;">
+            <span class="text-muted"><?= e(__('Network Fee')) ?>: <strong id="wp-fee" class="mono">$0.00</strong></span>
+            <span><?= e(__('You Receive')) ?>: <strong id="wp-net" class="mono text-accent">$0.00</strong></span>
+          </div>
+        </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label"><?= e(__('Destination Crypto Wallet Address')) ?></label>
-        <input type="text" name="destination" required class="form-control mono" value="<?= e($user['wallet_trc20']) ?>" placeholder="<?= e(__('Enter your USDT (TRC20), BTC, or ETH wallet address')) ?>">
+        <label class="form-label" id="withdraw-addr-label"><?= e(__('Destination Crypto Wallet Address')) ?></label>
+        <input type="text" name="destination" id="withdraw-destination" required class="form-control mono" value="<?= e($user['wallet_trc20'] ?? '') ?>" placeholder="<?= e(__('Enter your USDT (TRC20), BTC, or ETH wallet address')) ?>">
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg btn-block"><?= e(__('Submit Withdrawal Request')) ?></button>
     </form>
   </div>
+
+  <script>
+  (function () {
+    var sel = document.getElementById('withdraw-method');
+    var amt = document.getElementById('withdraw-amount');
+    var dest = document.getElementById('withdraw-destination');
+    var limits = document.getElementById('withdraw-limits');
+    var preview = document.getElementById('withdraw-preview');
+    var feeEl = document.getElementById('wp-fee');
+    var netEl = document.getElementById('wp-net');
+    var lastSaved = dest ? dest.value : '';
+    if (!sel) return;
+
+    function fmt(n) { return '$' + (isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function updateMethod() {
+      var opt = sel.options[sel.selectedIndex];
+      if (!opt) return;
+      var min = parseFloat(opt.getAttribute('data-min') || '1');
+      var max = parseFloat(opt.getAttribute('data-max') || '100000');
+      var net = opt.getAttribute('data-network') || '';
+      var hint = opt.getAttribute('data-hint') || 'Enter your crypto wallet address';
+      var saved = opt.getAttribute('data-saved') || '';
+
+      if (limits) limits.textContent = 'Min ' + fmt(min) + ' · Max ' + fmt(max) + (net ? ' · ' + net : '');
+      if (amt) { amt.min = String(min); amt.max = String(max); }
+      if (dest) {
+        dest.placeholder = hint;
+        if (dest.value === '' || dest.value === lastSaved) {
+          dest.value = saved;
+        }
+        lastSaved = saved;
+      }
+      updatePreview();
+    }
+
+    function updatePreview() {
+      var opt = sel.options[sel.selectedIndex];
+      if (!opt || !amt || !preview) return;
+      var val = parseFloat(amt.value || '0');
+      if (val > 0) {
+        var fixed = parseFloat(opt.getAttribute('data-fixed') || '0');
+        var pct = parseFloat(opt.getAttribute('data-percent') || '0');
+        var fee = Math.round((fixed + (val * pct / 100)) * 100) / 100;
+        var net = Math.max(0, Math.round((val - fee) * 100) / 100);
+        if (feeEl) feeEl.textContent = fmt(fee);
+        if (netEl) netEl.textContent = fmt(net);
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    }
+
+    sel.addEventListener('change', updateMethod);
+    if (amt) amt.addEventListener('input', updatePreview);
+    updateMethod();
+  })();
+  </script>
 
   <div class="card">
     <h3 style="margin-bottom:14px;"><?= e(__('Supported Payout Networks')) ?></h3>
