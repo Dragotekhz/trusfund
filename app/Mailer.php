@@ -22,13 +22,13 @@ final class Mailer
         $detailRows = '';
         foreach ($details as $label => $value) {
             $detailRows .= sprintf(
-                '<tr><td style="padding:8px 0;color:#64748b;font-size:13.5px;border-bottom:1px solid #e2e8f0;width:42%%;">%s</td><td style="padding:8px 0;color:#0f172a;font-size:13.5px;font-weight:600;border-bottom:1px solid #e2e8f0;text-align:right;">%s</td></tr>',
+                '<tr><td style="padding:9px 0;color:#64748b;font-size:13.5px;border-bottom:1px solid #e2e8f0;width:44%%;">%s</td><td style="padding:9px 0;color:#0f172a;font-size:13.5px;font-weight:600;border-bottom:1px solid #e2e8f0;text-align:right;">%s</td></tr>',
                 htmlspecialchars((string) $label, ENT_QUOTES, 'UTF-8'),
                 htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8')
             );
         }
         $detailsBlock = $detailRows !== ''
-            ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:4px 16px;">' . $detailRows . '</table>'
+            ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:22px 0;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:8px;padding:4px 16px;">' . $detailRows . '</table>'
             : '';
 
         return <<<HTML
@@ -43,39 +43,39 @@ final class Mailer
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="height:4px;background:linear-gradient(90deg,#0f172a 0%,#10b981 55%,#eab308 100%);font-size:0;line-height:0;">&nbsp;</td>
-          </tr>
-          <tr>
-            <td style="padding:24px 32px 16px;border-bottom:1px solid #f1f5f9;">
+            <td style="background:#0f172a;padding:22px 28px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="vertical-align:middle;">
                     <table role="presentation" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td style="padding-right:10px;vertical-align:middle;">
-                          <div style="width:34px;height:34px;border-radius:8px;background:#0f172a;color:#f8fafc;font-weight:800;font-size:14px;line-height:34px;text-align:center;font-family:Arial,sans-serif;">TF</div>
+                        <td style="padding-right:11px;vertical-align:middle;">
+                          <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#f0b429 0%,#ca8a04 60%,#1e40af 100%);color:#0b0b0b;font-weight:900;font-size:15px;line-height:36px;text-align:center;font-family:Arial,sans-serif;letter-spacing:-0.5px;">TF</div>
                         </td>
-                        <td style="vertical-align:middle;font-size:17px;font-weight:700;letter-spacing:0.02em;color:#0f172a;">
+                        <td style="vertical-align:middle;font-size:18px;font-weight:800;letter-spacing:0.06em;color:#f0b429;text-transform:uppercase;">
                           {$safeTitle}
                         </td>
                       </tr>
                     </table>
                   </td>
-                  <td align="right" style="vertical-align:middle;color:#64748b;font-size:12.5px;">{$dateText}</td>
+                  <td align="right" style="vertical-align:middle;color:#94a3b8;font-size:12px;">{$dateText}</td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 32px 24px;background:#ffffff;">
-              <div style="color:#0f172a;font-size:15.5px;font-weight:600;margin-bottom:14px;">Hello {$safeName},</div>
-              <p style="color:#334155;font-size:14.5px;line-height:1.6;margin:0 0 12px;">{$safeIntro}</p>
-              <p style="color:#334155;font-size:14.5px;line-height:1.6;margin:0 0 8px;">{$safeBody}</p>
+            <td style="height:4px;background:linear-gradient(90deg,#f0b429 0%,#10b981 60%,#2563eb 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:28px 32px 26px;background:#ffffff;">
+              <div style="color:#0f172a;font-size:16px;font-weight:700;margin-bottom:14px;">Hello {$safeName},</div>
+              <p style="color:#0f766e;font-size:14.5px;font-weight:600;line-height:1.55;margin:0 0 12px;">{$safeIntro}</p>
+              <p style="color:#334155;font-size:14.5px;line-height:1.65;margin:0 0 8px;">{$safeBody}</p>
               {$detailsBlock}
               <p style="color:#475569;font-size:13.5px;line-height:1.6;margin:22px 0 18px;">
-                If you have any questions, simply reply to this email or contact <a href="mailto:{$safeEmail}" style="color:#0f766e;text-decoration:none;font-weight:500;">{$safeEmail}</a>.
+                If you have any questions, simply reply to this email or contact <a href="mailto:{$safeEmail}" style="color:#0f766e;text-decoration:none;font-weight:600;">{$safeEmail}</a>.
               </p>
               <div style="color:#334155;font-size:14px;line-height:1.55;">
                 Best regards,<br>
@@ -84,8 +84,8 @@ final class Mailer
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;line-height:1.5;">
-              This is an automated account notification from <a href="https://trustedfundsltd.com" style="color:#475569;text-decoration:none;">trustedfundsltd.com</a>. You received this email because of activity on your {$safeTitle} account.
+            <td style="padding:16px 28px;background:#0f172a;color:#94a3b8;font-size:12px;line-height:1.5;">
+              Automated notification from <a href="https://trustedfundsltd.com" style="color:#f0b429;text-decoration:none;font-weight:600;">trustedfundsltd.com</a> &middot; <a href="mailto:{$safeEmail}" style="color:#cbd5e1;text-decoration:none;">{$safeEmail}</a>
             </td>
           </tr>
         </table>
